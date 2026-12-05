@@ -138,6 +138,32 @@ test('半券を押した瞬間に読み込みを始め、ちぎれる動きの�
   await page.close();
 });
 
+test('ダーク表示でも、中身を描く前のプレーヤーを白く塗らない', async () => {
+  const page = await open(DATA, { reducedMotion: 'reduce' });
+  await page.unroute('https://widget.qobuz.com/**');
+  await page.route('https://widget.qobuz.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body><div id="app"></div></body></html>' }));
+  await page.getByRole('button', { name: '試聴：新しい' }).click();
+  const iframe = page.locator('.item iframe');
+  await iframe.waitFor();
+  await page.waitForFunction(() => document.querySelector('.item iframe')?.contentDocument === null);
+  await iframe.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const box = await iframe.boundingBox();
+  const shot = await page.screenshot({ clip: { x: box.x + 8, y: box.y + box.height - 16, width: 4, height: 4 } });
+  const rgb = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return [...ctx.getImageData(1, 1, 1, 1).data.slice(0, 3)];
+  }, shot.toString('base64'));
+  assert.ok(Math.max(...rgb) < 80, `プレーヤーの下地が暗いまま（実際 rgb(${rgb})）`);
+  await page.close();
+});
+
 test('PC 幅では最初からプレーヤーを出し、画面から遠いものは近づくまで読み込まない', async () => {
   const many = { version: 1, playlists: Array.from({ length: 12 }, (_, i) => ({ id: String(i + 1), title: `p${i}`, date: `2026-01-${String(10 + i)}` })) };
   const page = await open(many, { viewport: PC });
