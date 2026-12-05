@@ -135,6 +135,19 @@ test('PC 幅では最初からプレーヤーを出し、画面から遠いも�
   await page.close();
 });
 
+test('PC 幅では公演日を左の半券に縦書きで出し、タイトルとプレーヤーはその右に置く', async () => {
+  const page = await open(DATA, { viewport: PC });
+  const r = await page.$eval('.item', (a) => {
+    const box = (s) => a.querySelector(s).getBoundingClientRect();
+    return { mode: getComputedStyle(a.querySelector('.item-date')).writingMode, date: box('.item-date'), title: box('.item-title'), frame: box('.frame') };
+  });
+  assert.equal(r.mode, 'vertical-rl');
+  assert.ok(r.date.right <= r.title.left, 'タイトルが半券の右にある');
+  assert.ok(r.date.right <= r.frame.left, 'プレーヤーが半券の右にある');
+  assert.ok(r.frame.width >= 250, `プレーヤーの幅 ${r.frame.width}`);
+  await page.close();
+});
+
 test('スマホ幅から PC 幅に広げると、閉じていた公演にもプレーヤーが出る', async () => {
   const page = await open(DATA);
   await page.setViewportSize(PC);

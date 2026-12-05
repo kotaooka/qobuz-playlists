@@ -86,13 +86,29 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-body); font-size: 1
 .year-num { font-family: var(--font-head); font-weight: 600; font-size: 2rem; line-height: 1; letter-spacing: -0.01em; }
 .year-count { color: var(--muted); font-size: .875rem; font-weight: 700; }
 
+/* 公演日の前に「LIVE ·」を付ける（チケットの印字） */
+.item-date::before { content: "LIVE · "; color: var(--live); font-weight: 600; letter-spacing: .08em; }
+
+/* PC・タブレット：左に公演日を縦書きにした半券（縦の切り取り線と上下の切り欠き）、右にタイトルとプレーヤー */
+@media (min-width: 768px) {
+  .item { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto 1fr; padding: 0; border-radius: 18px; box-shadow: none;
+    --notch: radial-gradient(circle 10px at 65px 0, #0000 97%, #000) top / 100% 51% no-repeat,
+             radial-gradient(circle 10px at 65px 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+    -webkit-mask: var(--notch); mask: var(--notch); }
+  .item-date { grid-column: 1; grid-row: 1 / span 2; display: flex; align-items: center; margin: 0; padding: 20px 0;
+    writing-mode: vertical-rl; font-size: 1rem; letter-spacing: .12em; color: var(--ink);
+    background: color-mix(in srgb, var(--glow2) 12%, transparent); border-right: 2px dashed color-mix(in srgb, var(--muted) 40%, transparent); }
+  .item-date::before { letter-spacing: .12em; }
+  .item-title { grid-column: 2; margin: 0; padding: 18px 18px 12px; }
+  .item .frame { grid-column: 2; align-self: end; margin: 0 14px 14px; }
+}
+
 /* スマホ：閉じた公演はチケットの形。右の半券（切り取り線と「試聴」）を押すとプレーヤーが開く */
 .stub { display: none; }
 @media (max-width: 767px) {
   .grid { gap: 16px; }
   .year { margin: 24px 4px 0; }
   .year:first-child { margin-top: 0; }
-  .item-date::before { content: "LIVE · "; color: var(--live); font-weight: 600; letter-spacing: .08em; }
   .item:not(.is-open) { display: grid; grid-template-columns: 1fr 84px; padding: 0; border-radius: 16px; box-shadow: none;
     --notch: radial-gradient(circle 9px at calc(100% - 85px) 0, #0000 97%, #000) top / 100% 51% no-repeat,
              radial-gradient(circle 9px at calc(100% - 85px) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
