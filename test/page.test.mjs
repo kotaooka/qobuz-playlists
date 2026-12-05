@@ -129,17 +129,32 @@ test('動きを減らす設定では背景の光が動かない', async () => {
   await page.close();
 });
 
-test('テーマを選ぶと切り替わり、再読み込みしても保たれる', async () => {
+test('表示の切り替え（自動／ライト／ダーク）が効き、再読み込みしても保たれる', async () => {
   const page = await open(DATA, { scheme: 'dark' });
   const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  const checked = () => page.$eval('input[name="theme"]:checked', (e) => e.value);
+  assert.equal(await checked(), 'auto');
   const dark = await bg();
-  await page.selectOption('#theme', 'light');
+  await page.getByRole('radio', { name: 'ライト' }).check();
   const light = await bg();
   assert.notEqual(light, dark);
   await page.reload();
   await page.waitForSelector('[data-state]:not([data-state="loading"])');
   assert.equal(await bg(), light);
-  assert.equal(await page.inputValue('#theme'), 'light');
+  assert.equal(await checked(), 'light');
+  await page.getByRole('radio', { name: '自動' }).check();
+  assert.equal(await bg(), dark);
+  await page.reload();
+  await page.waitForSelector('[data-state]:not([data-state="loading"])');
+  assert.equal(await checked(), 'auto');
+  await page.close();
+});
+
+test('表示の切り替えはキーボードの矢印で選べる', async () => {
+  const page = await open(DATA, { scheme: 'dark' });
+  await page.getByRole('radio', { name: '自動' }).focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.$eval('input[name="theme"]:checked', (e) => e.value), 'light');
   await page.close();
 });
 

@@ -35,23 +35,24 @@
   <div class="bar" aria-hidden="true"><span class="bar-title">Qobuz Playlists</span></div>
   <header class="site-header">
     <h1 class="site-title">Qobuz Playlists</h1>
-    <p class="site-lead">行ったライブのセットリストを、Qobuz のプレイリストにしています。新しい公演から並んでいます。再生ボタンで試聴でき、「Listen on Qobuz」から全曲を聴けます。</p>
+    <p class="site-lead">行ったライブのセットリストを、Qobuz のプレイリストにしています。</p>
     <p class="site-count"><span class="num" id="count">–</span> 公演</p>
   </header>
   <main class="grid" id="grid" data-state="loading" aria-live="polite"></main>
   <footer class="site-footer">
-    <p>Qobuz とは関係のない個人のサイトです。</p>
-    <p class="footer-row">
-      <span id="version"></span>
-      <a href="https://github.com/kotaooka/qobuz-playlists">GitHub</a>
-      <label class="theme">表示
-        <select id="theme">
-          <option value="auto">端末に合わせる</option>
-          <option value="light">ライト</option>
-          <option value="dark">ダーク</option>
-        </select>
-      </label>
-    </p>
+    <div class="footer-about">
+      <p class="footer-name">Qobuz Playlists</p>
+      <p class="footer-note">Qobuz とは関係のない個人のサイトです。</p>
+      <p class="footer-meta"><span id="version"></span><a href="https://github.com/kotaooka/qobuz-playlists">GitHub</a></p>
+    </div>
+    <fieldset class="theme-switch">
+      <legend>表示</legend>
+      <div class="theme-options">
+        <label><input type="radio" name="theme" value="auto" checked><span>自動</span></label>
+        <label><input type="radio" name="theme" value="light"><span>ライト</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>ダーク</span></label>
+      </div>
+    </fieldset>
   </footer>
 </body>
 </html>

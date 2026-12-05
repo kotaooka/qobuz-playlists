@@ -7,14 +7,16 @@ const count = document.getElementById('count');
 document.getElementById('version').textContent = `v${VERSION}`;
 
 // テーマの切り替え（端末に合わせる／ライト／ダーク）。localStorage が使えなくても壊れないようにする
-const theme = document.getElementById('theme');
-theme.value = document.documentElement.dataset.theme ?? 'auto';
-theme.addEventListener('change', () => {
-  const v = theme.value;
-  if (v === 'auto') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = v;
-  try { v === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', v); } catch {}
-});
+const current = document.documentElement.dataset.theme ?? 'auto';
+for (const radio of document.querySelectorAll('input[name="theme"]')) {
+  radio.checked = radio.value === current;
+  radio.addEventListener('change', () => {
+    const v = radio.value;
+    if (v === 'auto') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = v;
+    try { v === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', v); } catch {}
+  });
+}
 
 // スクロールに合わせて、見出しを薄くして上のバーを出す。背景の光は CSS 側で --scroll-px からずらす
 const root = document.documentElement;
