@@ -26,10 +26,14 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function open(data, { status = 200, reducedMotion = 'no-preference', scheme = 'dark' } = {}) {
-  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, reducedMotion, colorScheme: scheme });
+const PHONE = { width: 375, height: 812 };
+const PC = { width: 1280, height: 900 };
+
+async function open(data, { status = 200, reducedMotion = 'no-preference', scheme = 'dark', viewport = PHONE } = {}) {
+  const page = await browser.newPage({ viewport, reducedMotion, colorScheme: scheme });
+  page.widgetRequests = [];
   await page.route('**/playlists.json', (r) => r.fulfill({ status, contentType: 'application/json', body: typeof data === 'string' ? data : JSON.stringify(data) }));
-  await page.route('https://widget.qobuz.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>widget</p>' }));
+  await page.route('https://widget.qobuz.com/**', (r) => { page.widgetRequests.push(r.request().url()); return r.fulfill({ contentType: 'text/html', body: '<p>widget</p>' }); });
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ contentType: 'text/css', body: '' }));
   await page.goto(base + 'index.html');
   await page.waitForSelector('[data-state]:not([data-state="loading"])');
@@ -45,7 +49,17 @@ const DATA = {
   ],
 };
 
-test('全件を公演日の新しい順に、公演日・タイトル・ウィジェット付きで並べる', async () => {
+const YEARS = {
+  version: 1,
+  playlists: [
+    { id: '11', title: '23年', date: '2023-08-23' },
+    { id: '12', title: '25年の秋', date: '2025-10-01' },
+    { id: '13', title: '26年', date: '2026-01-05' },
+    { id: '14', title: '25年の春', date: '2025-04-23' },
+  ],
+};
+
+test('全件を公演日の新しい順に、公演日・タイトル付きで並べる', async () => {
   const page = await open(DATA);
   const items = await page.$$eval('.item', (els) => els.map((e) => ({
     date: e.querySelector('time').textContent,
@@ -55,20 +69,90 @@ test('全件を公演日の新しい順に、公演日・タイトル・ウィ�
   assert.deepEqual(items.map((i) => i.title), ['新しい', '真ん中 <b>太字にならない</b>', '古い']);
   assert.deepEqual(items.map((i) => i.date), ['2026.12.05', '2026.10.02', '2026.04.30']);
   assert.equal(items[0].datetime, '2026-12-05');
-  await page.waitForFunction(() => document.querySelector('.item iframe')?.getAttribute('src'));
-  assert.equal(await page.getAttribute('.item iframe', 'src'), 'https://widget.qobuz.com/playlist/300?zone=JP-ja');
   assert.equal(await page.locator('.item-title b').count(), 0);
   await page.close();
 });
 
-test('画面から遠いウィジェットは、近づくまで読み込まない', async () => {
-  const many = { version: 1, playlists: Array.from({ length: 8 }, (_, i) => ({ id: String(i + 1), title: `p${i}`, date: `2026-01-${String(10 + i)}` })) };
-  const page = await open(many);
+test('年ごとに見出し（年と公演数）を出し、その年の公演を続けて並べる', async () => {
+  const page = await open(YEARS);
+  const seq = await page.$$eval('#grid > *', (els) => els.map((e) => e.matches('.year')
+    ? `[${e.querySelector('.year-num').textContent} ${e.querySelector('.year-count').textContent}]`
+    : e.querySelector('.item-title').textContent));
+  assert.deepEqual(seq, ['[2026 1 公演]', '26年', '[2025 2 公演]', '25年の秋', '25年の春', '[2023 1 公演]', '23年']);
+  assert.equal(await page.locator('h2.year').count(), 3);
+  assert.equal(await page.locator('h3.item-title').count(), 4);
+  await page.close();
+});
+
+test('スマホ幅ではプレーヤーを読み込まず、半券の「試聴」を押した公演だけ読み込む', async () => {
+  const page = await open(DATA);
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.item iframe').count(), 0);
+  assert.equal(page.widgetRequests.length, 0);
+  const stubs = page.getByRole('button', { name: /^試聴/ });
+  assert.equal(await stubs.count(), 3);
+  await page.getByRole('button', { name: '試聴：真ん中 <b>太字にならない</b>' }).click();
   await page.waitForFunction(() => document.querySelector('.item iframe')?.getAttribute('src'));
+  const srcs = await page.$$eval('.item iframe', (els) => els.map((e) => e.getAttribute('src')));
+  assert.deepEqual(srcs, ['https://widget.qobuz.com/playlist/200?zone=JP-ja']);
+  assert.equal(await stubs.count(), 2);
+  await page.close();
+});
+
+test('半券はキーボードでも開け、開いたプレーヤーにフォーカスが移る', async () => {
+  const page = await open(DATA);
+  await page.getByRole('button', { name: '試聴：新しい' }).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('.item iframe')?.getAttribute('src'));
+  assert.equal(await page.getAttribute('.item iframe', 'src'), 'https://widget.qobuz.com/playlist/300?zone=JP-ja');
+  assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'IFRAME');
+  await page.close();
+});
+
+test('半券は押すとちぎれる動きのあとに開き、動きを減らす設定ではすぐ開く', async () => {
+  let page = await open(DATA);
+  await page.getByRole('button', { name: '試聴：新しい' }).click();
+  assert.ok(await page.evaluate(() => document.getAnimations().some((a) => a.effect?.target?.classList?.contains('stub'))));
+  await page.waitForFunction(() => document.querySelector('.item iframe')?.getAttribute('src'));
+  await page.close();
+  page = await open(DATA, { reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: '試聴：新しい' }).click();
+  assert.equal(await page.locator('.item iframe').count(), 1);
+  assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+  await page.close();
+});
+
+test('PC 幅では最初からプレーヤーを出し、画面から遠いものは近づくまで読み込まない', async () => {
+  const many = { version: 1, playlists: Array.from({ length: 12 }, (_, i) => ({ id: String(i + 1), title: `p${i}`, date: `2026-01-${String(10 + i)}` })) };
+  const page = await open(many, { viewport: PC });
+  assert.equal(await page.getByRole('button', { name: /^試聴/ }).count(), 0);
+  await page.waitForFunction(() => document.querySelector('.item iframe')?.getAttribute('src'));
+  assert.equal(await page.getAttribute('.item iframe', 'src'), 'https://widget.qobuz.com/playlist/12?zone=JP-ja');
   const last = page.locator('.item iframe').last();
   assert.equal(await last.getAttribute('src'), null);
   await last.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => [...document.querySelectorAll('.item iframe')].at(-1).getAttribute('src'));
+  await page.close();
+});
+
+test('PC 幅では公演日を左の半券に縦書きで出し、タイトルとプレーヤーはその右に置く', async () => {
+  const page = await open(DATA, { viewport: PC });
+  const r = await page.$eval('.item', (a) => {
+    const box = (s) => a.querySelector(s).getBoundingClientRect();
+    return { mode: getComputedStyle(a.querySelector('.item-date')).writingMode, date: box('.item-date'), title: box('.item-title'), frame: box('.frame') };
+  });
+  assert.equal(r.mode, 'vertical-rl');
+  assert.ok(r.date.right <= r.title.left, 'タイトルが半券の右にある');
+  assert.ok(r.date.right <= r.frame.left, 'プレーヤーが半券の右にある');
+  assert.ok(r.frame.width >= 250, `プレーヤーの幅 ${r.frame.width}`);
+  await page.close();
+});
+
+test('スマホ幅から PC 幅に広げると、閉じていた公演にもプレーヤーが出る', async () => {
+  const page = await open(DATA);
+  await page.setViewportSize(PC);
+  await page.waitForFunction(() => document.querySelectorAll('.item iframe').length === 3);
+  assert.equal(await page.getByRole('button', { name: /^試聴/ }).count(), 0);
   await page.close();
 });
 
@@ -112,8 +196,11 @@ test('フッターに作った人・バージョン番号・GitHub と Qobuz へ
   await page.close();
 });
 
+const MANY = { version: 1, playlists: Array.from({ length: 12 }, (_, i) => ({ id: String(i + 1), title: `p${i}`, date: `2026-01-${String(10 + i)}` })) };
+
 test('スクロールで見出しが薄れ、上のバーが出る', async () => {
-  const page = await open(DATA);
+  // スマホ幅の閉じたカードは短いので、スクロールできるだけの件数で開く
+  const page = await open(MANY);
   const bar = () => page.$eval('.bar', (e) => [Number(getComputedStyle(e).opacity), getComputedStyle(e).visibility]);
   assert.deepEqual(await bar(), [0, 'hidden']);
   await page.evaluate(() => scrollTo(0, 600));
