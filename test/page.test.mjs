@@ -39,13 +39,13 @@ async function open(data, { status = 200, reducedMotion = 'no-preference', schem
 const DATA = {
   version: 1,
   playlists: [
-    { id: '300', title: '新しい', added: '2026-12-05' },
-    { id: '100', title: '古い', added: '2026-04-30' },
-    { id: '200', title: '真ん中 <b>太字にならない</b>', added: '2026-10-02' },
+    { id: '300', title: '新しい', date: '2026-12-05' },
+    { id: '100', title: '古い', date: '2026-04-30' },
+    { id: '200', title: '真ん中 <b>太字にならない</b>', date: '2026-10-02' },
   ],
 };
 
-test('全件を追加日の新しい順に、追加日・タイトル・ウィジェット付きで並べる', async () => {
+test('全件を公演日の新しい順に、公演日・タイトル・ウィジェット付きで並べる', async () => {
   const page = await open(DATA);
   const items = await page.$$eval('.item', (els) => els.map((e) => ({
     date: e.querySelector('time').textContent,
@@ -62,7 +62,7 @@ test('全件を追加日の新しい順に、追加日・タイトル・ウィ�
 });
 
 test('画面から遠いウィジェットは、近づくまで読み込まない', async () => {
-  const many = { version: 1, playlists: Array.from({ length: 8 }, (_, i) => ({ id: String(i + 1), title: `p${i}`, added: `2026-01-${String(10 + i)}` })) };
+  const many = { version: 1, playlists: Array.from({ length: 8 }, (_, i) => ({ id: String(i + 1), title: `p${i}`, date: `2026-01-${String(10 + i)}` })) };
   const page = await open(many);
   await page.waitForFunction(() => document.querySelector('.item iframe')?.getAttribute('src'));
   const last = page.locator('.item iframe').last();
@@ -72,9 +72,11 @@ test('画面から遠いウィジェットは、近づくまで読み込まな�
   await page.close();
 });
 
-test('件数の表示がデータの件数と同じ', async () => {
+test('件数の表示がデータの件数と同じで、公演として数える', async () => {
   const page = await open(DATA);
   assert.equal(await page.textContent('#count'), '3');
+  assert.match(await page.textContent('.site-count'), /^3 公演$/);
+  assert.match(await page.textContent('.site-lead'), /行ったライブ/);
   await page.close();
 });
 
@@ -94,7 +96,7 @@ test('読み込みに失敗したら、その旨を出す', async () => {
 });
 
 test('ID が数字でない項目は出さない', async () => {
-  const page = await open({ version: 1, playlists: [{ id: '1"><script>', title: 'x', added: '2026-01-01' }, { id: '5', title: 'ok', added: '2026-01-02' }] });
+  const page = await open({ version: 1, playlists: [{ id: '1"><script>', title: 'x', date: '2026-01-01' }, { id: '5', title: 'ok', date: '2026-01-02' }] });
   assert.equal(await page.locator('.item').count(), 1);
   await page.close();
 });

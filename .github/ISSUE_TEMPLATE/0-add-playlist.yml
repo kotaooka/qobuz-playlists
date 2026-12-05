@@ -15,6 +15,14 @@ body:
     id: title
     attributes:
       label: タイトル
-      description: サイトに出すプレイリスト名（100 文字まで）
+      description: サイトに出す名前（100 文字まで）。例：アーティスト - ツアー名 - 会場
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: 公演日
+      description: 行った公演の日付。この日付の新しい順に並びます（例：2024-02-14。2024/2/14 でも可）
+      placeholder: "2024-02-14"
     validations:
       required: true

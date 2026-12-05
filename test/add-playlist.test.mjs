@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePlaylistId, parseIssueBody, addPlaylist, todayInTokyo } from '../scripts/add-playlist.mjs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parsePlaylistId, parseIssueBody, parseDate, addPlaylist } from '../scripts/add-playlist.mjs';
 
 // 期待値は Qobuz の共有メニューが出す URL の形（open / play）と、公式の埋め込みコードの src（widget）から取った
 test('3 種の共有 URL から ID を取り出す', () => {
@@ -32,59 +37,88 @@ test('それ以外の URL は受け付けない', () => {
   }
 });
 
-test('Issue フォームの本文から URL とタイトルを読む', () => {
-  const body = '### 共有 URL\n\nhttps://open.qobuz.com/playlist/68427546\n\n### タイトル\n\n冬の朝に聴く K-POP\n';
-  assert.deepEqual(parseIssueBody(body), { url: 'https://open.qobuz.com/playlist/68427546', title: '冬の朝に聴く K-POP' });
+test('先頭の 0 を除いた ID にそろえる', () => {
+  assert.equal(parsePlaylistId('https://open.qobuz.com/playlist/0068427546'), '68427546');
+  assert.equal(parsePlaylistId('https://open.qobuz.com/playlist/0'), null);
+});
+
+test('公演日は - / . 区切り・1 桁の月日・全角数字を YYYY-MM-DD にそろえる', () => {
+  assert.equal(parseDate('2024-02-14'), '2024-02-14');
+  assert.equal(parseDate('2024/2/4'), '2024-02-04');
+  assert.equal(parseDate('2024.12.31'), '2024-12-31');
+  assert.equal(parseDate(' ２０２４／０２／２９ '), '2024-02-29');
+});
+
+test('暦に無い日・形の違う日付は受け付けない', () => {
+  for (const bad of ['', '2023-02-29', '2024-13-01', '2024-04-31', '24-02-14', '2024年2月14日', '2024-02', 'あした']) {
+    assert.equal(parseDate(bad), null, bad);
+  }
+});
+
+const BODY = (url, title, date) => `### 共有 URL\n\n${url}\n\n### タイトル\n\n${title}\n\n### 公演日\n\n${date}\n`;
+
+test('Issue フォームの本文から URL・タイトル・公演日を読む', () => {
+  assert.deepEqual(parseIssueBody(BODY('https://open.qobuz.com/playlist/1', 'LE SSERAFIM - 東京', '2024/2/14')),
+    { url: 'https://open.qobuz.com/playlist/1', title: 'LE SSERAFIM - 東京', date: '2024/2/14' });
 });
 
 test('Windows の改行、空欄（_No response_）を扱う', () => {
-  const body = '### 共有 URL\r\n\r\nhttps://open.qobuz.com/playlist/1\r\n\r\n### タイトル\r\n\r\n_No response_\r\n';
-  assert.deepEqual(parseIssueBody(body), { url: 'https://open.qobuz.com/playlist/1', title: '' });
+  const body = '### 共有 URL\r\n\r\nhttps://open.qobuz.com/playlist/1\r\n\r\n### タイトル\r\n\r\n_No response_\r\n\r\n### 公演日\r\n\r\n_No response_\r\n';
+  assert.deepEqual(parseIssueBody(body), { url: 'https://open.qobuz.com/playlist/1', title: '', date: '' });
 });
 
-const base = () => ({ version: 1, playlists: [{ id: '100', title: '前からある', added: '2026-11-01' }] });
+const base = () => ({
+  version: 1,
+  playlists: [
+    { id: '300', title: '新しい公演', date: '2025-06-01' },
+    { id: '100', title: '古い公演', date: '2023-01-10' },
+  ],
+});
 
-test('先頭に今日の日付で 1 件足す', () => {
-  const r = addPlaylist(base(), { url: 'https://open.qobuz.com/playlist/68427546', title: '  冬の朝に\n聴く  ' }, '2026-12-05');
+test('公演日の新しい順の位置に 1 件足す', () => {
+  const r = addPlaylist(base(), { url: 'https://open.qobuz.com/playlist/68427546', title: '  真ん中の\n公演  ', date: '2024/2/14' });
   assert.equal(r.ok, true);
-  assert.deepEqual(r.data.playlists[0], { id: '68427546', title: '冬の朝に 聴く', added: '2026-12-05' });
-  assert.equal(r.data.playlists.length, 2);
+  assert.deepEqual(r.entry, { id: '68427546', title: '真ん中の 公演', date: '2024-02-14' });
+  assert.deepEqual(r.data.playlists.map((p) => p.id), ['300', '68427546', '100']);
   assert.equal(r.data.version, 1);
 });
 
-test('URL の誤り・タイトル空・重複・長すぎるタイトルは足さず理由を返す', () => {
+test('同じ公演日なら、前からあるものの上に足す', () => {
+  const r = addPlaylist(base(), { url: 'https://open.qobuz.com/playlist/5', title: 'a', date: '2025-06-01' });
+  assert.deepEqual(r.data.playlists.map((p) => p.id), ['5', '300', '100']);
+});
+
+test('URL の誤り・タイトル空・長すぎるタイトル・公演日の誤り・重複は足さず理由を返す', () => {
+  const ok = { url: 'https://open.qobuz.com/playlist/5', title: 'a', date: '2024-01-01' };
   const cases = [
-    [{ url: 'https://example.com', title: 'a' }, /URL/],
-    [{ url: 'https://open.qobuz.com/playlist/5', title: '   ' }, /タイトル/],
-    [{ url: 'https://open.qobuz.com/playlist/100', title: 'a' }, /すでに/],
-    [{ url: 'https://open.qobuz.com/playlist/5', title: 'あ'.repeat(101) }, /100 文字/],
+    [{ ...ok, url: 'https://example.com' }, /URL/],
+    [{ ...ok, title: '   ' }, /タイトル/],
+    [{ ...ok, title: 'あ'.repeat(101) }, /100 文字/],
+    [{ ...ok, date: '' }, /公演日/],
+    [{ ...ok, date: '2023-02-29' }, /公演日/],
+    [{ ...ok, url: 'https://open.qobuz.com/playlist/0100' }, /すでに/],
   ];
   for (const [input, reason] of cases) {
-    const r = addPlaylist(base(), input, '2026-12-05');
-    assert.equal(r.ok, false);
+    const r = addPlaylist(base(), input);
+    assert.equal(r.ok, false, JSON.stringify(input));
     assert.match(r.message, reason);
   }
 });
 
+test('数値で書かれた既存の ID とも重複を見つける', () => {
+  const data = { version: 1, playlists: [{ id: 100, title: '数値の ID', date: '2026-01-01' }] };
+  const r = addPlaylist(data, { url: 'https://open.qobuz.com/playlist/100', title: 'a', date: '2026-01-02' });
+  assert.equal(r.ok, false);
+  assert.match(r.message, /すでに/);
+});
+
 test('形式の違う playlists.json には足さない', () => {
-  const r = addPlaylist({ version: 2, playlists: [] }, { url: 'https://open.qobuz.com/playlist/5', title: 'a' }, '2026-12-05');
+  const r = addPlaylist({ version: 2, playlists: [] }, { url: 'https://open.qobuz.com/playlist/5', title: 'a', date: '2024-01-01' });
   assert.equal(r.ok, false);
   assert.match(r.message, /形式/);
 });
 
-test('日付は日本時間で決める', () => {
-  // UTC 2026-12-04 15:30 は日本時間 2026-12-05 00:30
-  assert.equal(todayInTokyo(new Date('2026-12-04T15:30:00Z')), '2026-12-05');
-  assert.equal(todayInTokyo(new Date('2026-12-04T14:59:00Z')), '2026-12-04');
-});
-
-// workflow と同じ呼び方でスクリプトを動かし、終了コード・ファイル・コメントを確かめる
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
+// workflow と同じ呼び方でスクリプトを動かし、終了コード・ファイル・コメント・標準出力を確かめる
 const SCRIPT = fileURLToPath(new URL('../scripts/add-playlist.mjs', import.meta.url));
 function run(body) {
   const dir = mkdtempSync(join(tmpdir(), 'qp-'));
@@ -92,40 +126,31 @@ function run(body) {
   const comment = join(dir, 'comment.md');
   writeFileSync(json, JSON.stringify(base()));
   let code = 0;
-  try { execFileSync(process.execPath, [SCRIPT, json, comment], { env: { ...process.env, ISSUE_BODY: body }, stdio: 'pipe' }); }
+  let out = '';
+  try { out = execFileSync(process.execPath, [SCRIPT, json, comment], { env: { ...process.env, ISSUE_BODY: body }, stdio: 'pipe' }).toString(); }
   catch (e) { code = e.status; }
-  return { code, data: JSON.parse(readFileSync(json, 'utf8')), comment: readFileSync(comment, 'utf8') };
+  return { code, out, data: JSON.parse(readFileSync(json, 'utf8')), comment: readFileSync(comment, 'utf8') };
 }
 
-test('スクリプト：足せたら終了コード 0、ファイルに書き、追加のコメントを残す', () => {
-  const r = run('### 共有 URL\n\nhttps://open.qobuz.com/playlist/68427546\n\n### タイトル\n\n冬の朝\n');
+test('スクリプト：足せたら終了コード 0、ファイルに書き、コメントと ID・タイトルの JSON を出す', () => {
+  const r = run(BODY('https://open.qobuz.com/playlist/68427546', '冬の朝', '2024-02-14'));
   assert.equal(r.code, 0);
-  assert.equal(r.data.playlists[0].id, '68427546');
-  assert.equal(r.data.playlists[0].added, todayInTokyo());
-  assert.match(r.comment, /「冬の朝」（ID 68427546）を追加しました/);
-  assert.doesNotMatch(r.comment, /数分/);
+  assert.deepEqual(r.data.playlists[1], { id: '68427546', title: '冬の朝', date: '2024-02-14' });
+  assert.match(r.comment, /「冬の朝」（2024\.02\.14・ID 68427546）を追加しました/);
+  assert.deepEqual(JSON.parse(r.out), { id: '68427546', title: '冬の朝' });
 });
 
 test('スクリプト：足せなければ終了コード 1、ファイルは変えず、理由をコメントに書く', () => {
-  const r = run('### 共有 URL\n\nhttps://example.com/\n\n### タイトル\n\nx\n');
+  const r = run(BODY('https://example.com/', 'x', '2024-01-01'));
   assert.equal(r.code, 1);
   assert.deepEqual(r.data, base());
   assert.match(r.comment, /追加しませんでした。URL の形が違います/);
 });
 
-test('先頭の 0 を除いた ID にそろえ、数値で書かれた既存の ID とも重複を見つける', () => {
-  assert.equal(parsePlaylistId('https://open.qobuz.com/playlist/0068427546'), '68427546');
-  assert.equal(parsePlaylistId('https://open.qobuz.com/playlist/0'), null);
-  const data = { version: 1, playlists: [{ id: 100, title: '数値の ID', added: '2026-01-01' }] };
-  const r = addPlaylist(data, { url: 'https://open.qobuz.com/playlist/0100', title: 'a' }, '2026-12-05');
-  assert.equal(r.ok, false);
-  assert.match(r.message, /すでに/);
-});
-
 test('Issue フォームの欄の名前が、スクリプトが読む名前と同じ', () => {
   const form = readFileSync(fileURLToPath(new URL('../.github/ISSUE_TEMPLATE/0-add-playlist.yml', import.meta.url)), 'utf8');
   const labels = [...form.matchAll(/^\s+label:\s*(.+)$/gm)].map((m) => m[1].trim());
-  assert.deepEqual(labels, ['共有 URL', 'タイトル']);
+  assert.deepEqual(labels, ['共有 URL', 'タイトル', '公演日']);
   assert.match(form, /labels:\s*\["playlist"\]/);
 });
 
@@ -142,10 +167,17 @@ test('追加の workflow は、持ち主が立てた playlist の Issue だけ�
   for (const l of lines) assert.match(l, /^\s+[A-Z_]+: \$\{\{ github\.event\.issue\.(body|title) \}\}$/, l);
 });
 
-test('スクリプト：追加した ID とタイトルを標準出力に JSON で出す', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'qp-'));
-  const json = join(dir, 'playlists.json');
-  writeFileSync(json, JSON.stringify(base()));
-  const out = execFileSync(process.execPath, [SCRIPT, json, join(dir, 'c.md')], { env: { ...process.env, ISSUE_BODY: '### 共有 URL\n\nopen.qobuz.com/playlist/7\n\n### タイトル\n\nt\n' } });
-  assert.deepEqual(JSON.parse(out), { id: '7', title: 't' });
+test('playlists.json の中身が正しい形で、公演日の新しい順に並んでいる', () => {
+  const data = JSON.parse(readFileSync(fileURLToPath(new URL('../playlists.json', import.meta.url)), 'utf8'));
+  assert.equal(data.version, 1);
+  const ids = new Set();
+  for (const p of data.playlists) {
+    assert.match(p.id, /^[1-9]\d*$/);
+    assert.ok(!ids.has(p.id), `重複 ${p.id}`);
+    ids.add(p.id);
+    assert.ok(p.title.trim().length > 0);
+    assert.equal(parseDate(p.date), p.date, `${p.id} の公演日 ${p.date}`);
+  }
+  const dates = data.playlists.map((p) => p.date);
+  assert.deepEqual(dates, [...dates].sort().reverse());
 });

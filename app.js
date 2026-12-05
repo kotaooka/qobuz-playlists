@@ -56,8 +56,8 @@ const watcher = 'IntersectionObserver' in window
 
 function render(playlists) {
   const items = playlists
-    .filter((p) => /^\d+$/.test(p?.id) && typeof p.title === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.added))
-    .sort((a, b) => b.added.localeCompare(a.added));
+    .filter((p) => /^\d+$/.test(p?.id) && typeof p.title === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.date))
+    .sort((a, b) => b.date.localeCompare(a.date));
   count.textContent = String(items.length);
   if (items.length === 0) {
     message('まだプレイリストがありません。');
@@ -70,8 +70,8 @@ function render(playlists) {
     const date = document.createElement('p');
     date.className = 'item-date';
     const time = document.createElement('time');
-    time.dateTime = p.added;
-    time.textContent = p.added.replaceAll('-', '.');
+    time.dateTime = p.date;
+    time.textContent = p.date.replaceAll('-', '.');
     date.append(time);
     const title = document.createElement('h2');
     title.className = 'item-title';
