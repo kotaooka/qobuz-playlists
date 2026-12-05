@@ -11,6 +11,7 @@
   --glow2: #8C7BFF;
   --glow-alpha: .42;
   --focus: #5B47E0;
+  --live: #A04F00;
   --shadow: 0 20px 50px -30px rgb(40 20 90 / .45);
   --radius-plate: 22px;
   --radius-frame: 12px;
@@ -23,14 +24,14 @@
   color-scheme: dark;
   --bg: #120E24; --ink: #EEEAFF; --muted: #ADA6D0;
   --plate: rgb(36 29 70 / .55); --bar: rgb(30 24 60 / .6); --rim: rgb(255 255 255 / .12);
-  --glow-alpha: .5; --focus: #B3A8FF; --shadow: 0 20px 50px -30px rgb(0 0 0 / .8);
+  --glow-alpha: .5; --focus: #B3A8FF; --live: #FFB36B; --shadow: 0 20px 50px -30px rgb(0 0 0 / .8);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #120E24; --ink: #EEEAFF; --muted: #ADA6D0;
     --plate: rgb(36 29 70 / .55); --bar: rgb(30 24 60 / .6); --rim: rgb(255 255 255 / .12);
-    --glow-alpha: .5; --focus: #B3A8FF; --shadow: 0 20px 50px -30px rgb(0 0 0 / .8);
+    --glow-alpha: .5; --focus: #B3A8FF; --live: #FFB36B; --shadow: 0 20px 50px -30px rgb(0 0 0 / .8);
   }
 }
 
@@ -52,6 +53,8 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-body); font-size: 1
 .site-lead { max-width: 34em; margin: 0 0 12px; color: var(--muted); }
 /* 文の区切りでだけ折り返す（「ふり返/る。」のような半端な改行を防ぐ） */
 .site-lead span, .footer-note span { display: inline-block; }
+/* 狭い画面では書体の読み込みの前後で折り返しが変わらないよう、最初から 2 行にする（レイアウトのずれを防ぐ） */
+@media (max-width: 479px) { .site-lead span { display: block; } }
 .site-count { margin: 0; font-weight: 700; }
 .site-count .num { margin-right: 4px; font-family: var(--font-head); font-size: 1.75rem; font-variant-numeric: tabular-nums; }
 
@@ -76,6 +79,37 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-body); font-size: 1
 .frame iframe { position: relative; }
 .frame:focus-within { outline: 2px solid var(--focus); outline-offset: 3px; }
 .frame iframe { display: block; width: 100%; height: 390px; border: 0; }
+/* 年の区切り：大きな年と公演数、下に細い線 */
+.year { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; margin: 28px 4px -8px; padding-bottom: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--muted) 35%, transparent); }
+.year:first-child { margin-top: 0; }
+.year-num { font-family: var(--font-head); font-weight: 600; font-size: 2rem; line-height: 1; letter-spacing: -0.01em; }
+.year-count { color: var(--muted); font-size: .875rem; font-weight: 700; }
+
+/* スマホ：閉じた公演はチケットの形。右の半券（切り取り線と「試聴」）を押すとプレーヤーが開く */
+.stub { display: none; }
+@media (max-width: 767px) {
+  .grid { gap: 16px; }
+  .year { margin: 24px 4px 0; }
+  .year:first-child { margin-top: 0; }
+  .item-date::before { content: "LIVE · "; color: var(--live); font-weight: 600; letter-spacing: .08em; }
+  .item:not(.is-open) { display: grid; grid-template-columns: 1fr 84px; padding: 0; border-radius: 16px; box-shadow: none;
+    --notch: radial-gradient(circle 9px at calc(100% - 85px) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+             radial-gradient(circle 9px at calc(100% - 85px) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+    -webkit-mask: var(--notch); mask: var(--notch); }
+  .item:not(.is-open) .item-date, .item:not(.is-open) .item-title { grid-column: 1; margin: 0; padding: 0 16px; }
+  .item:not(.is-open) .item-date { padding-top: 14px; }
+  .item:not(.is-open) .item-title { padding-bottom: 16px; font-size: 1.0625rem; }
+  .stub { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    padding: 12px 0; font: inherit; color: var(--ink); cursor: pointer; transform-origin: 0 0;
+    background: color-mix(in srgb, var(--glow2) 14%, transparent); border: 0; border-left: 2px dashed color-mix(in srgb, var(--muted) 45%, transparent); }
+  .stub:hover { background: color-mix(in srgb, var(--glow2) 22%, transparent); }
+  .stub:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; border-radius: 0 14px 14px 0; }
+  .stub-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--glow1), var(--glow2)); color: #120E24; }
+  .stub-icon svg { width: 20px; height: 20px; }
+  .stub-text { font-size: .75rem; font-weight: 700; letter-spacing: .06em; }
+}
 .message { grid-column: 1 / -1; margin: 0; padding: 32px 4px; color: var(--muted); }
 
 /* フッター：細い線の下に、サイト名・注記・バージョンとリンク */
