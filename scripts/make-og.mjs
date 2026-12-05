@@ -30,7 +30,7 @@ h1{font-family:'Outfit',sans-serif;font-weight:600;font-size:128px;line-height:1
 p{font-size:38px;margin:0;color:#D9D3F5}
 img{position:absolute;right:96px;bottom:84px;width:132px;height:132px}
 </style></head><body><div class="g g1"></div><div class="g g2"></div>
-<div class="c"><h1>Qobuz<br>Playlists</h1><p>行ったライブのセットリスト</p></div><img src="${icon}"></body></html>`);
+<div class="c"><h1>Qobuz<br>Playlists</h1><p>観てきたライブを、セットリストでふり返る。</p></div><img src="${icon}"></body></html>`);
 await page.waitForLoadState('networkidle');
 await page.evaluate(() => document.fonts.ready);
 await page.screenshot({ path: ROOT + 'og.png' });
