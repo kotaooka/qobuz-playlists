@@ -1,5 +1,3 @@
-// 一覧ページを実際のブラウザで開いて確かめる。playlists.json は page.route で差し替え、
-// Qobuz のウィジェットは読み込まない（外部に頼らず、何度でも同じ結果にするため）。
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -124,7 +122,6 @@ test('半券は押すとちぎれる動きのあとに開き、動きを減ら�
 
 test('半券を押した瞬間に読み込みを始め、ちぎれる動きのあとで読み直さない', async () => {
   const page = await open(DATA);
-  // 動きを長くして、動きの途中の様子を確実に見る
   await page.evaluate(() => {
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (k, o) { return animate.call(this, k, { ...o, duration: 5000 }); };
@@ -218,7 +215,6 @@ test('フッターに作った人・バージョン番号・GitHub と Qobuz へ
 const MANY = { version: 1, playlists: Array.from({ length: 12 }, (_, i) => ({ id: String(i + 1), title: `p${i}`, date: `2026-01-${String(10 + i)}` })) };
 
 test('スクロールで見出しが薄れ、上のバーが出る', async () => {
-  // スマホ幅の閉じたカードは短いので、スクロールできるだけの件数で開く
   const page = await open(MANY);
   const bar = () => page.$eval('.bar', (e) => [Number(getComputedStyle(e).opacity), getComputedStyle(e).visibility]);
   assert.deepEqual(await bar(), [0, 'hidden']);

@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePlaylistId, parseIssueBody, parseDate, addPlaylist } from '../scripts/add-playlist.mjs';
 
-// 期待値は Qobuz の共有メニューが出す URL の形（open / play）と、公式の埋め込みコードの src（widget）から取った
 test('3 種の共有 URL から ID を取り出す', () => {
   assert.equal(parsePlaylistId('https://open.qobuz.com/playlist/68427546'), '68427546');
   assert.equal(parsePlaylistId('https://play.qobuz.com/playlist/68427546'), '68427546');
@@ -118,7 +117,6 @@ test('形式の違う playlists.json には足さない', () => {
   assert.match(r.message, /形式/);
 });
 
-// workflow と同じ呼び方でスクリプトを動かし、終了コード・ファイル・コメント・標準出力を確かめる
 const SCRIPT = fileURLToPath(new URL('../scripts/add-playlist.mjs', import.meta.url));
 function run(body) {
   const dir = mkdtempSync(join(tmpdir(), 'qp-'));
@@ -147,7 +145,6 @@ test('スクリプト：足せなければ終了コード 1、ファイルは変
   assert.match(r.comment, /追加しませんでした。URL の形が違います/);
 });
 
-// Windows で取り込むと改行が CRLF になるので、LF にそろえてから読む
 const readText = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
 
 test('Issue フォームの欄の名前が、スクリプトが読む名前と同じ', () => {
@@ -164,7 +161,6 @@ test('追加の workflow は、持ち主が立てた playlist の Issue だけ�
   assert.match(addJob, /contains\(github\.event\.issue\.labels\.\*\.name, 'playlist'\)/);
   assert.match(addJob, /concurrency:\s*\n\s+group: playlists/);
   assert.doesNotMatch(wf.slice(0, wf.indexOf('\njobs:')), /concurrency:/);
-  // Issue の本文・タイトルは環境変数の行にだけ置く（run: の中に式で埋め込まない）
   const lines = wf.split('\n').filter((l) => /github\.event\.issue\.(body|title)\b/.test(l));
   assert.ok(lines.length > 0);
   for (const l of lines) assert.match(l, /^\s+[A-Z_]+: \$\{\{ github\.event\.issue\.(body|title) \}\}$/, l);

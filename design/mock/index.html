@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
-  // ?plan=a|b|c&font=1|2|3&scheme=light|dark
   const q = new URLSearchParams(location.search);
   const plan = q.get('plan') || 'a';
   const font = q.get('font') || '1';
@@ -69,7 +68,6 @@
       <div class="frame"><iframe src="https://widget.qobuz.com/playlist/${p.id}?zone=JP-ja" title="Qobuz のプレイリスト ${p.id}" loading="lazy"></iframe></div>`;
     grid.append(el);
   }
-  // リッチ案：スクロールに合わせて見出しを上のバーへ移す・光をずらす
   if (plan === 'a') {
     const root = document.documentElement;
     const onScroll = () => {

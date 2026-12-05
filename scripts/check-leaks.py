@@ -190,6 +190,6 @@ if __name__ == "__main__":
         main()
     except SystemExit:
         raise
-    except Exception as e:  # 検査が走らずに終わったことを、不合格（1）と分けて 2 で返す
+    except Exception as e:
         print(f"検査を最後まで実行できませんでした: {type(e).__name__}: {e}", file=sys.stderr)
         sys.exit(2)

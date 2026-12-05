@@ -1,8 +1,4 @@
 #!/bin/sh
-# Claude Code の PreToolUse フック（Bash・PowerShell）。取り消せない git の操作を、実行の前に止める。
-# 止めたときは終了コード 2 で理由を返す（Claude に伝わり、Claude はユーザーに頼む）。
-# 見るのは tool_input.command だけ。改行・; | & で区切った 1 コマンドずつ、引用符の中（コミットメッセージなど）は除いて調べる。
-# 改行は LF のままにする（.gitattributes に「*.sh text eol=lf」）。
 
 cmds=$(tr -d '\r\n' | awk '{
   if (!match($0, /"command"[ \t]*:[ \t]*"([^"\\]|\\.)*"/)) exit

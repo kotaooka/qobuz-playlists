@@ -1,5 +1,3 @@
-// favicon の PNG 版・apple-touch-icon・SNS 共有用の画像（og.png）を favicon.svg とサイトの配色から作る。
-// 使い方：npm run og（Playwright の Chromium を使う。PW_EXE で実行ファイルを指定できる）
 import { chromium } from 'playwright';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +9,6 @@ const browser = await chromium.launch(process.env.PW_EXE ? { executablePath: pro
 
 for (const [name, size] of [['favicon-32.png', 32], ['apple-touch-icon.png', 180]]) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
-  // apple-touch-icon は端末が角を丸めるので、角丸なしの四角で塗る
   await page.setContent(`<body style="margin:0;background:${name.startsWith('apple') ? '#120E24' : 'transparent'}"><img src="${icon}" width="${size}" height="${size}" style="display:block"></body>`);
   await page.screenshot({ path: ROOT + name, omitBackground: !name.startsWith('apple') });
   await page.close();

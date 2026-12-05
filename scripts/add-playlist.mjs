@@ -1,8 +1,3 @@
-// Issue フォーム「プレイリストを追加」の本文を読み、playlists.json の公演日の位置に 1 件足す。
-// GitHub Actions（.github/workflows/add-playlist.yml）から呼ばれる。依存なしの Node.js で書く。
-//
-// 使い方：ISSUE_BODY='…' node scripts/add-playlist.mjs <playlists.json> <コメントを書き出すファイル>
-//   終了コード 0：足した（標準出力に {"id","title"} の JSON）/ 1：足さなかった（理由はコメントのファイル）/ 2：スクリプトの誤り
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -12,7 +7,6 @@ export const MAX_TITLE = 100;
 
 const HOSTS = ['open.qobuz.com', 'play.qobuz.com', 'widget.qobuz.com'];
 
-/** 共有 URL からプレイリスト ID（数字の文字列、先頭の 0 なし）を取り出す。受け付けない形なら null。 */
 export function parsePlaylistId(input) {
   let s = String(input ?? '').trim();
   if (!s) return null;
@@ -26,7 +20,6 @@ export function parsePlaylistId(input) {
   return id || null;
 }
 
-/** 公演日を YYYY-MM-DD にそろえる。区切りは - / . 、全角数字も可。暦に無い日や形の違うものは null。 */
 export function parseDate(input) {
   const s = String(input ?? '').normalize('NFKC').trim();
   const m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
@@ -37,7 +30,6 @@ export function parseDate(input) {
   return `${m[1]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
-/** Issue フォームの本文（### 見出しごとの欄）から URL・タイトル・公演日を読む。 */
 export function parseIssueBody(body) {
   const fields = {};
   const parts = String(body ?? '').replace(/\r\n?/g, '\n').split(/^### +/m).slice(1);
@@ -51,7 +43,6 @@ export function parseIssueBody(body) {
   return { url: fields['共有 URL'] ?? '', title: fields['タイトル'] ?? '', date: fields['公演日'] ?? '' };
 }
 
-/** data に 1 件足した新しいデータを返す（公演日の新しい順の位置へ）。足せなければ { ok: false, message }。 */
 export function addPlaylist(data, { url, title, date }) {
   if (!data || data.version !== DATA_VERSION || !Array.isArray(data.playlists)) {
     return { ok: false, message: `playlists.json の形式が違います（version ${DATA_VERSION} の形式を読めるようにしてください）。` };

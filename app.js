@@ -6,8 +6,6 @@ const count = document.getElementById('count');
 
 document.getElementById('version').textContent = `v${VERSION}`;
 
-// テーマの切り替え（端末に合わせる／ライト／ダーク）。localStorage が使えなくても壊れないようにする
-// 右上のボタンを押すたびに 自動 → ライト → ダーク → 自動 と回す。アイコンは今の表示を示す
 const MODES = ['auto', 'light', 'dark'];
 const MODE_NAMES = { auto: '自動', light: 'ライト', dark: 'ダーク' };
 const themeButton = document.getElementById('theme');
@@ -27,7 +25,6 @@ themeButton.addEventListener('click', () => {
   showMode(m);
 });
 
-// スクロールに合わせて、見出しを薄くして上のバーを出す。背景の光は CSS 側で --scroll-px からずらす
 const root = document.documentElement;
 let ticking = false;
 function onScroll() {
@@ -51,8 +48,6 @@ function message(text) {
   grid.replaceChildren(p);
 }
 
-// ウィジェットは画面に近づいてから読み込む。ブラウザの loading="lazy" は先読みの範囲が広く、
-// 最初の画面で全件を読み込んでしまうため、自分で見張る
 const WIDGET_MARGIN = '400px 0px';
 function loadWidget(iframe) { if (!iframe.src) iframe.src = iframe.dataset.src; }
 const watcher = 'IntersectionObserver' in window
@@ -65,7 +60,6 @@ const watcher = 'IntersectionObserver' in window
   }, { rootMargin: WIDGET_MARGIN })
   : null;
 
-// PC・タブレット（幅 768px 以上）は最初からプレーヤーを出す。スマホは半券の「試聴」を押した公演だけ読み込む（通信を減らすため）
 const wide = matchMedia('(min-width: 768px)');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -80,12 +74,9 @@ function makeFrame(p) {
   return frame;
 }
 
-// 閉じた公演を開く。now なら画面の位置にかかわらずすぐ読み込む
 function openItem(article, { now = false } = {}) {
   const stub = article.querySelector('.stub');
   if (!stub) return null;
-  // 半券がちぎれる間に先に読み込み始めたプレーヤーがあれば、それを見せる。
-  // iframe は DOM の中で動かすと読み直しになるので、置いた場所のまま半券だけを外す
   let frame = article.querySelector('.frame');
   if (frame) {
     frame.classList.remove('is-preloading');
@@ -107,13 +98,10 @@ function makeStub(article, p) {
   stub.setAttribute('aria-label', `試聴：${p.title}`);
   stub.innerHTML = '<span class="stub-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><span class="stub-text" aria-hidden="true">試聴</span>';
   stub.addEventListener('click', async (e) => {
-    // キーボードで押したとき（detail が 0）だけ、開いたプレーヤーへフォーカスを移す
     const byKeyboard = e.detail === 0;
     if (stub.dataset.tearing) return;
-    // 半券を切り取り線からちぎる動き。動きを減らす設定ではすぐ開く
     if (!reduceMotion.matches && stub.animate) {
       stub.dataset.tearing = '';
-      // 押した瞬間に、見えないところでプレーヤーの読み込みを始める（ちぎれる動きと並行させる）
       const frame = makeFrame(p);
       frame.classList.add('is-preloading');
       article.append(frame);
