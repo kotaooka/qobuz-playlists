@@ -48,13 +48,13 @@ https://kotaooka.github.io/qobuz-playlists/
 | widget.qobuz.com ほか Qobuz | 埋め込みプレーヤーの表示と試聴 |
 | fonts.googleapis.com・fonts.gstatic.com | 書体（Outfit、M PLUS 2）の読み込み |
 
-テーマの選択（ライト／ダーク）は、見る人のブラウザ（localStorage）にだけ保存します。
+右上のボタンで選んだ表示（自動／ライト／ダーク）は、見る人のブラウザ（localStorage）にだけ保存します。
 
 ## ライセンス
 
 MIT（[LICENSE](LICENSE)）。書体の Outfit と M PLUS 2 は SIL Open Font License 1.1 で、Google Fonts から配信されます。
 
-このサイトは Qobuz とは関係のない個人のサイトです。
+このサイトは個人で作っているもので、Qobuz 公式とは関係ありません。
 
 ## 開発者向け
 

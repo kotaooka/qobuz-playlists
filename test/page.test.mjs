@@ -76,7 +76,7 @@ test('件数の表示がデータの件数と同じで、公演として数え�
   const page = await open(DATA);
   assert.equal(await page.textContent('#count'), '3');
   assert.match(await page.textContent('.site-count'), /^3 公演$/);
-  assert.match(await page.textContent('.site-lead'), /行ったライブ/);
+  assert.match(await page.textContent('.site-lead'), /観てきたライブ/);
   await page.close();
 });
 
@@ -101,11 +101,14 @@ test('ID が数字でない項目は出さない', async () => {
   await page.close();
 });
 
-test('フッターにバージョン番号と GitHub へのリンクがある', async () => {
+test('フッターに作った人・バージョン番号・GitHub と Qobuz へのリンクがある', async () => {
   const page = await open(DATA);
   const { VERSION } = await import('../version.js');
   assert.equal(await page.textContent('#version'), `v${VERSION}`);
-  assert.equal(await page.getAttribute('.site-footer a[href*="github.com"]', 'href'), 'https://github.com/kotaooka/qobuz-playlists');
+  const footer = page.locator('.site-footer');
+  assert.equal(await footer.getByRole('link', { name: 'GitHub' }).getAttribute('href'), 'https://github.com/kotaooka/qobuz-playlists');
+  assert.equal(await footer.getByRole('link', { name: 'Qobuz', exact: true }).getAttribute('href'), 'https://www.qobuz.com/');
+  assert.match(await footer.textContent(), /kotaooka/);
   await page.close();
 });
 
@@ -129,17 +132,45 @@ test('動きを減らす設定では背景の光が動かない', async () => {
   await page.close();
 });
 
-test('テーマを選ぶと切り替わり、再読み込みしても保たれる', async () => {
-  const page = await open(DATA, { scheme: 'dark' });
+test('表示のボタンで 自動→ライト→ダーク→自動 と切り替わり、再読み込みしても保たれる', async () => {
+  const page = await open(DATA, { scheme: 'light' });
   const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-  const dark = await bg();
-  await page.selectOption('#theme', 'light');
+  const button = page.getByRole('button', { name: /^表示/ });
+  const ready = () => page.waitForSelector('[data-state]:not([data-state="loading"])');
+  assert.match(await button.getAttribute('aria-label'), /^表示：自動/);
   const light = await bg();
-  assert.notEqual(light, dark);
-  await page.reload();
-  await page.waitForSelector('[data-state]:not([data-state="loading"])');
+  await button.click();
+  assert.match(await button.getAttribute('aria-label'), /^表示：ライト/);
   assert.equal(await bg(), light);
-  assert.equal(await page.inputValue('#theme'), 'light');
+  await button.click();
+  assert.match(await button.getAttribute('aria-label'), /^表示：ダーク/);
+  const dark = await bg();
+  assert.notEqual(dark, light);
+  await page.reload();
+  await ready();
+  assert.equal(await bg(), dark);
+  assert.match(await button.getAttribute('aria-label'), /^表示：ダーク/);
+  await button.click();
+  assert.match(await button.getAttribute('aria-label'), /^表示：自動/);
+  assert.equal(await bg(), light);
+  await page.reload();
+  await ready();
+  assert.match(await button.getAttribute('aria-label'), /^表示：自動/);
+  await page.close();
+});
+
+test('表示のボタンは右上にあり、下までスクロールしても画面に残り、キーボードでも押せる', async () => {
+  const page = await open(DATA, { scheme: 'dark' });
+  const button = page.getByRole('button', { name: /^表示/ });
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(100);
+  const box = await button.boundingBox();
+  assert.ok(box.y >= 0 && box.y + box.height <= 60, `y=${box.y}`);
+  assert.ok(box.x + box.width >= 375 - 24, `x=${box.x}`);
+  assert.ok(box.width >= 44 && box.height >= 44);
+  await button.focus();
+  await page.keyboard.press('Enter');
+  assert.match(await button.getAttribute('aria-label'), /^表示：ライト/);
   await page.close();
 });
 
