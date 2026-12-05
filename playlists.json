@@ -1,4 +1,20 @@
 {
   "version": 1,
-  "playlists": []
+  "playlists": [
+    {
+      "id": "25432359",
+      "title": "PassCode - Undo→Step TOUR - Electric Lady Land",
+      "added": "2026-12-05"
+    },
+    {
+      "id": "25432379",
+      "title": "LE SSERAFIM - FAN MEETING FEARNADA 2024 S/S - JAPAN",
+      "added": "2026-12-05"
+    },
+    {
+      "id": "25432386",
+      "title": "ReoNa - 5th Anniversary Concert Tour \"ハロー、アンハッピー\" - フォレストホール",
+      "added": "2026-12-05"
+    }
+  ]
 }
