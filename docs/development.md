@@ -10,12 +10,14 @@
 | `favicon.svg` | アイコンの元。`favicon-32.png`・`apple-touch-icon.png`・`og.png` は `npm run og` で作り直す |
 | `scripts/add-playlist.mjs` | Issue の本文を読んで `playlists.json` に足す（依存なし） |
 | `.github/ISSUE_TEMPLATE/0-add-playlist.yml` | 「プレイリストを追加」のフォーム（ラベル `playlist` が付く） |
-| `.github/workflows/add-playlist.yml` | 持ち主の `playlist` の Issue を処理し、コミットしてサイトを公開し直す |
+| `.github/workflows/add-playlist.yml` | 持ち主の `playlist` の Issue を処理する。add（足して main に push）→ deploy（`pages.yml` を呼んで公開）→ report（コメントして閉じる） |
 | `.github/workflows/pages.yml` | main への push で GitHub Pages に公開する |
 | `.github/workflows/release.yml` | `version.js` の番号の Release が無ければ作る |
 | `.github/workflows/ci.yml` | PR でテストを走らせる |
 | `.github/workflows/security.yml` | 秘密情報の漏れ・依存の脆弱性の検査 |
 | `SPEC.md`・`design/` | 仕様とデザインの案 |
+
+同時実行の制御（`concurrency`）は add の job に置く。workflow に置くと、他人の Issue で起きた実行が、待っている持ち主の実行を取り消すため。
 
 Actions がボットとして main に push したコミットでは、ほかの workflow が動かない（GitHub の仕様）。そのため `add-playlist.yml` は、続けて `pages.yml` を呼び出して公開する。
 

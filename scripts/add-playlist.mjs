@@ -2,7 +2,7 @@
 // GitHub Actions（.github/workflows/add-playlist.yml）から呼ばれる。依存なしの Node.js で書く。
 //
 // 使い方：ISSUE_BODY='…' node scripts/add-playlist.mjs <playlists.json> <コメントを書き出すファイル>
-//   終了コード 0：足した / 1：足さなかった（理由はコメントのファイル）/ 2：スクリプトの誤り
+//   終了コード 0：足した（標準出力に {"id","title"} の JSON） / 1：足さなかった（理由はコメントのファイル）/ 2：スクリプトの誤り
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -21,7 +21,9 @@ export function parsePlaylistId(input) {
   try { u = new URL(s); } catch { return null; }
   if (u.protocol !== 'https:' || !HOSTS.includes(u.hostname)) return null;
   const m = u.pathname.match(/^\/playlist\/(\d+)\/?$/);
-  return m ? m[1] : null;
+  if (!m) return null;
+  const id = m[1].replace(/^0+/, '');
+  return id || null;
 }
 
 /** Issue フォームの本文（### 見出しごとの欄）から URL とタイトルを読む。 */
@@ -55,7 +57,7 @@ export function addPlaylist(data, { url, title }, today) {
   const cleanTitle = String(title ?? '').replace(/\s+/g, ' ').trim();
   if (!cleanTitle) return { ok: false, message: 'タイトルを入れてください。' };
   if ([...cleanTitle].length > MAX_TITLE) return { ok: false, message: `タイトルは ${MAX_TITLE} 文字までにしてください。` };
-  const dup = data.playlists.find((p) => p.id === id);
+  const dup = data.playlists.find((p) => String(p?.id).replace(/^0+/, '') === id);
   if (dup) return { ok: false, message: `このプレイリスト（ID ${id}）はすでに「${dup.title}」として載っています。` };
   const entry = { id, title: cleanTitle, added: today };
   return { ok: true, entry, data: { ...data, playlists: [entry, ...data.playlists] } };
@@ -74,7 +76,8 @@ async function main() {
     process.exit(1);
   }
   await writeFile(jsonPath, JSON.stringify(r.data, null, 2) + '\n');
-  await writeFile(commentPath, `「${r.entry.title}」（ID ${r.entry.id}）を追加しました。数分でサイトに出ます。\n`);
+  await writeFile(commentPath, `「${r.entry.title}」（ID ${r.entry.id}）を追加しました。\n`);
+  process.stdout.write(JSON.stringify({ id: r.entry.id, title: r.entry.title }) + '\n');
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

@@ -103,6 +103,7 @@ test('スクリプト：足せたら終了コード 0、ファイルに書き、
   assert.equal(r.data.playlists[0].id, '68427546');
   assert.equal(r.data.playlists[0].added, todayInTokyo());
   assert.match(r.comment, /「冬の朝」（ID 68427546）を追加しました/);
+  assert.doesNotMatch(r.comment, /数分/);
 });
 
 test('スクリプト：足せなければ終了コード 1、ファイルは変えず、理由をコメントに書く', () => {
@@ -110,4 +111,41 @@ test('スクリプト：足せなければ終了コード 1、ファイルは変
   assert.equal(r.code, 1);
   assert.deepEqual(r.data, base());
   assert.match(r.comment, /追加しませんでした。URL の形が違います/);
+});
+
+test('先頭の 0 を除いた ID にそろえ、数値で書かれた既存の ID とも重複を見つける', () => {
+  assert.equal(parsePlaylistId('https://open.qobuz.com/playlist/0068427546'), '68427546');
+  assert.equal(parsePlaylistId('https://open.qobuz.com/playlist/0'), null);
+  const data = { version: 1, playlists: [{ id: 100, title: '数値の ID', added: '2026-01-01' }] };
+  const r = addPlaylist(data, { url: 'https://open.qobuz.com/playlist/0100', title: 'a' }, '2026-12-05');
+  assert.equal(r.ok, false);
+  assert.match(r.message, /すでに/);
+});
+
+test('Issue フォームの欄の名前が、スクリプトが読む名前と同じ', () => {
+  const form = readFileSync(fileURLToPath(new URL('../.github/ISSUE_TEMPLATE/0-add-playlist.yml', import.meta.url)), 'utf8');
+  const labels = [...form.matchAll(/^\s+label:\s*(.+)$/gm)].map((m) => m[1].trim());
+  assert.deepEqual(labels, ['共有 URL', 'タイトル']);
+  assert.match(form, /labels:\s*\["playlist"\]/);
+});
+
+test('追加の workflow は、持ち主が立てた playlist の Issue だけで動き、同時実行の制御は job にある', () => {
+  const wf = readFileSync(fileURLToPath(new URL('../.github/workflows/add-playlist.yml', import.meta.url)), 'utf8');
+  const addJob = wf.slice(wf.indexOf('\n  add:'), wf.indexOf('\n  deploy:'));
+  assert.match(addJob, /github\.event\.issue\.user\.login == github\.repository_owner/);
+  assert.match(addJob, /contains\(github\.event\.issue\.labels\.\*\.name, 'playlist'\)/);
+  assert.match(addJob, /concurrency:\s*\n\s+group: playlists/);
+  assert.doesNotMatch(wf.slice(0, wf.indexOf('\njobs:')), /concurrency:/);
+  // Issue の本文・タイトルは環境変数の行にだけ置く（run: の中に式で埋め込まない）
+  const lines = wf.split('\n').filter((l) => /github\.event\.issue\.(body|title)\b/.test(l));
+  assert.ok(lines.length > 0);
+  for (const l of lines) assert.match(l, /^\s+[A-Z_]+: \$\{\{ github\.event\.issue\.(body|title) \}\}$/, l);
+});
+
+test('スクリプト：追加した ID とタイトルを標準出力に JSON で出す', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'qp-'));
+  const json = join(dir, 'playlists.json');
+  writeFileSync(json, JSON.stringify(base()));
+  const out = execFileSync(process.execPath, [SCRIPT, json, join(dir, 'c.md')], { env: { ...process.env, ISSUE_BODY: '### 共有 URL\n\nopen.qobuz.com/playlist/7\n\n### タイトル\n\nt\n' } });
+  assert.deepEqual(JSON.parse(out), { id: '7', title: 't' });
 });

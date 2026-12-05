@@ -14,9 +14,10 @@ https://kotaooka.github.io/qobuz-playlists/
 2. このリポジトリの [Issue を新しく作る](https://github.com/kotaooka/qobuz-playlists/issues/new?template=0-add-playlist.yml) で「プレイリストを追加」を選ぶ
 3. 「共有 URL」と「タイトル」を入れて作成する
 
-数分でサイトに載り、Issue に「追加しました」とコメントが付いて閉じます。URL の形が違う・タイトルが空・同じプレイリストがすでにある、のときは追加されず、理由がコメントされます。Issue を編集して直すと、もう一度試します。
+数分でサイトに公開され、Issue に「公開しました」とコメントが付いて閉じます。URL の形が違う・タイトルが空・同じプレイリストがすでにある、のときは追加されず、理由がコメントされます。Issue を編集して直すと、もう一度試します。公開だけに失敗したときはその旨がコメントされ、Issue は開いたままになります。
 
 - 追加の処理が動くのは、リポジトリの持ち主が立てた Issue のときだけです
+- 1 件ずつ順に処理します。短い間に 3 件以上続けて立てると、待っている 1 件が取り消されることがあります（GitHub の同時実行の決まり）。コメントが付かないときは、その Issue を編集して保存し直すと試し直します
 - 受け付ける URL：`open.qobuz.com/playlist/…`・`play.qobuz.com/playlist/…`・`widget.qobuz.com/playlist/…`
 
 ## タイトルを直す・消す
