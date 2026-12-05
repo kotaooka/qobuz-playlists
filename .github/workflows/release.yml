@@ -1,0 +1,37 @@
+name: release
+
+# version.js の番号の Release がまだ無ければ、タグと Release（変更点のみ）を作る
+on:
+  push:
+    branches: [main]
+    paths:
+      - version.js
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Release if new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/.*VERSION[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' version.js)
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version '$version' is not in the form x.y.z"; exit 1
+          fi
+          tag="v$version"
+          if out=$(gh release view "$tag" 2>&1); then
+            echo "Release $tag already exists"; exit 0
+          elif ! printf '%s' "$out" | grep -qi "not found"; then
+            echo "::error::Could not check release $tag: $out"; exit 1
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes

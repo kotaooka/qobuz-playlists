@@ -1,0 +1,28 @@
+name: プレイリストを追加
+description: Qobuz の公開プレイリストをサイトに載せる（リポジトリの持ち主だけが使えます）
+title: "プレイリストを追加"
+labels: ["playlist"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: 共有 URL
+      description: Qobuz の共有メニューでコピーした URL（例：https://open.qobuz.com/playlist/68427546）
+      placeholder: https://open.qobuz.com/playlist/
+    validations:
+      required: true
+  - type: input
+    id: title
+    attributes:
+      label: タイトル
+      description: サイトに出す名前（100 文字まで）。例：アーティスト - ツアー名 - 会場
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: 公演日
+      description: 行った公演の日付。この日付の新しい順に並びます（例：2024-02-14。2024/2/14 でも可）
+      placeholder: "2024-02-14"
+    validations:
+      required: true

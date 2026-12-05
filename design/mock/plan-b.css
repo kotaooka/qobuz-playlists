@@ -1,0 +1,41 @@
+/* B 案 標準「レコード棚の仕切り板」：棚に差したレコードのように、追加した年月の札がウィジェットの上に飛び出す */
+:root {
+  --bg: #E8ECE3; --shelf: #F6F7F2; --ink: #1E2620; --muted: #56625A;
+  --tab: #D8B24A; --tab-ink: #2A2410; --accent: #1E6B5F; --line: #C9D0C4;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-scheme="light"]) {
+  --bg: #151B17; --shelf: #1E2620; --ink: #E5EBE3; --muted: #9AA79D;
+  --tab: #C9A23C; --tab-ink: #1E1A0C; --accent: #6FC7B1; --line: #2F3A32;
+} }
+:root[data-scheme="dark"] {
+  --bg: #151B17; --shelf: #1E2620; --ink: #E5EBE3; --muted: #9AA79D;
+  --tab: #C9A23C; --tab-ink: #1E1A0C; --accent: #6FC7B1; --line: #2F3A32;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); }
+body { margin: 0; font-family: var(--font-body); font-size: 16px; line-height: 1.75; }
+.glow, .bar { display: none; }
+
+.site-header { max-width: 1180px; margin: 0 auto; padding: 48px 20px 36px; display: grid; gap: 8px 40px; grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 900px) { .site-header { grid-template-columns: 1fr auto; } .site-lead { grid-column: 1; } .site-count { grid-column: 2; grid-row: 1 / span 2; } }
+.site-title { font-family: var(--font-head); font-weight: 800; font-size: clamp(40px, 7vw, 72px); line-height: 1.05; margin: 0; letter-spacing: -0.01em; }
+.site-lead { margin: 0; color: var(--muted); max-width: 36em; }
+.site-count { margin: 8px 0 0; text-align: left; }
+.site-count .num { display: block; font-family: var(--font-head); font-weight: 800; font-size: 64px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
+
+.grid { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; display: grid; gap: 40px 24px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  border-top: 6px solid var(--line); }
+.item { position: relative; padding-top: 30px; }
+.item-date { position: absolute; top: 0; left: 14px; margin: 0; height: 34px; padding: 4px 14px 0; border-radius: 8px 8px 0 0;
+  background: var(--tab); color: var(--tab-ink); font-family: var(--font-head); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.frame { position: relative; border-radius: 6px; overflow: hidden; height: 390px; box-shadow: 0 1px 0 var(--line), 0 10px 24px -18px rgb(0 0 0 / .5); }
+.frame iframe { display: block; width: 100%; height: 390px; border: 0; }
+
+.site-footer { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.site-footer p { margin: 0 0 4px; }
+.site-footer a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.item-date { font-variant-numeric: normal; letter-spacing: .02em; }
+.item-title { margin: 12px 2px 10px; font-size: 18px; font-weight: 700; line-height: 1.4; }
+.item { display: flex; flex-direction: column; }
+.item-title { order: 1; } .frame { order: 2; }

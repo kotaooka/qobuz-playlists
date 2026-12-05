@@ -1,0 +1,90 @@
+/* 夜の試聴室：暗い部屋に灯る琥珀と菫の光。ウィジェットは半透明の板に載せる（design/plans.md の A 案） */
+:root {
+  color-scheme: light;
+  --bg: #ECE8F6;
+  --ink: #1D1838;
+  --muted: #514A73;
+  --plate: rgb(255 255 255 / .62);
+  --bar: rgb(255 255 255 / .55);
+  --rim: rgb(255 255 255 / .9);
+  --glow1: #FFB36B;
+  --glow2: #8C7BFF;
+  --glow-alpha: .42;
+  --focus: #5B47E0;
+  --shadow: 0 20px 50px -30px rgb(40 20 90 / .45);
+  --radius-plate: 22px;
+  --radius-frame: 12px;
+  --font-head: 'Outfit', system-ui, sans-serif;
+  --font-body: 'M PLUS 2', system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --scroll: 0;
+  --scroll-px: 0px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #120E24; --ink: #EEEAFF; --muted: #ADA6D0;
+  --plate: rgb(36 29 70 / .55); --bar: rgb(30 24 60 / .6); --rim: rgb(255 255 255 / .12);
+  --glow-alpha: .5; --focus: #B3A8FF; --shadow: 0 20px 50px -30px rgb(0 0 0 / .8);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #120E24; --ink: #EEEAFF; --muted: #ADA6D0;
+    --plate: rgb(36 29 70 / .55); --bar: rgb(30 24 60 / .6); --rim: rgb(255 255 255 / .12);
+    --glow-alpha: .5; --focus: #B3A8FF; --shadow: 0 20px 50px -30px rgb(0 0 0 / .8);
+  }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); }
+body { margin: 0; min-height: 100vh; font-family: var(--font-body); font-size: 1rem; line-height: 1.75; }
+
+/* 背景の光：ぼかしフィルターは使わず放射グラデーションで描く（重さの対策） */
+.glow { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.glow span { position: absolute; width: 120vmax; height: 120vmax; border-radius: 50%; opacity: var(--glow-alpha); will-change: transform; }
+.glow span:first-child { left: -60vmax; top: -65vmax; background: radial-gradient(closest-side, var(--glow1), transparent);
+  transform: translate3d(0, calc(var(--scroll-px) * -0.15), 0); }
+.glow span:last-child { right: -65vmax; top: -30vmax; background: radial-gradient(closest-side, var(--glow2), transparent);
+  transform: translate3d(0, calc(var(--scroll-px) * -0.3), 0); }
+
+.site-header { max-width: 1180px; margin: 0 auto; padding: 72px 20px 40px;
+  opacity: calc(1 - var(--scroll)); transform: translateY(calc(var(--scroll) * -24px)); }
+.site-title { margin: 0 0 24px; font-family: var(--font-head); font-weight: 600; font-size: clamp(2.75rem, 9vw, 6rem); line-height: 1; letter-spacing: -0.02em; }
+.site-lead { max-width: 34em; margin: 0 0 12px; color: var(--muted); }
+.site-count { margin: 0; font-weight: 700; }
+.site-count .num { margin-right: 4px; font-family: var(--font-head); font-size: 1.75rem; font-variant-numeric: tabular-nums; }
+
+/* 上のバー：すりガラスはここだけに使う */
+.bar { position: fixed; top: 0; left: 0; right: 0; z-index: 5; height: 56px; display: flex; align-items: center; padding: 0 20px;
+  background: var(--bar); border-bottom: 1px solid var(--rim);
+  backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  opacity: var(--scroll); transform: translateY(calc((1 - var(--scroll)) * -100%)); pointer-events: none; visibility: hidden; }
+:root[data-scrolled] .bar { visibility: visible; }
+.bar-title { font-family: var(--font-head); font-weight: 600; font-size: 1.125rem; }
+
+.grid { max-width: 1180px; margin: 0 auto; padding: 0 16px 64px; display: grid; gap: 28px;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+@media (min-width: 640px) { .grid { padding-inline: 20px; } }
+.item { display: flex; flex-direction: column; min-width: 0; padding: 14px; border-radius: var(--radius-plate);
+  background: var(--plate); border: 1px solid var(--rim); box-shadow: var(--shadow); }
+.item-date { margin: 0 4px 2px; font-family: var(--font-head); font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.item-title { margin: 0 4px 12px; font-size: 1.1875rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.grid[data-state="loading"] { min-height: 100vh; }
+.frame { position: relative; margin-top: auto; height: 390px; border-radius: var(--radius-frame); overflow: hidden; background: #16122A; }
+.frame::before { content: "プレーヤーを読み込んでいます"; position: absolute; inset: 0; display: grid; place-items: center; color: #ADA6D0; font-size: .875rem; }
+.frame iframe { position: relative; }
+.frame:focus-within { outline: 2px solid var(--focus); outline-offset: 3px; }
+.frame iframe { display: block; width: 100%; height: 390px; border: 0; }
+.message { grid-column: 1 / -1; margin: 0; padding: 32px 4px; color: var(--muted); }
+
+.site-footer { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; color: var(--muted); font-size: .875rem; }
+.site-footer p { margin: 0 0 4px; }
+.footer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.site-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }
+.theme { display: inline-flex; align-items: center; gap: 8px; }
+.theme select { min-height: 44px; padding: 0 10px; font: inherit; color: var(--ink); background: var(--plate); border: 1px solid var(--muted); border-radius: 10px; }
+
+a:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+@supports not (backdrop-filter: blur(1px)) { .bar { background: var(--bg); } }
+@media (prefers-reduced-transparency: reduce) { .bar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; } .item { background: var(--bg); } }
+@media (prefers-reduced-motion: reduce) { .glow span { transform: none !important; } }

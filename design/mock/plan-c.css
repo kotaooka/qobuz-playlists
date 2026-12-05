@@ -1,0 +1,27 @@
+/* C 案 シンプル「ライナーノーツ」：CD の解説書きのように、文字と余白だけで静かに並べる */
+:root { --bg: #FFFFFF; --ink: #1B1A1F; --muted: #5F5C66; --accent: #8A2342; }
+@media (prefers-color-scheme: dark) { :root:not([data-scheme="light"]) { --bg: #131116; --ink: #ECE9F0; --muted: #A29EAA; --accent: #E58DA8; } }
+:root[data-scheme="dark"] { --bg: #131116; --ink: #ECE9F0; --muted: #A29EAA; --accent: #E58DA8; }
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); }
+body { margin: 0; font-family: var(--font-body); font-size: 16px; line-height: 1.85; }
+.glow, .bar { display: none; }
+
+.site-header { max-width: 720px; margin: 0 auto; padding: 88px 24px 64px; text-align: center; }
+.site-title { font-family: var(--font-head); font-weight: 700; font-size: clamp(36px, 7vw, 60px); line-height: 1.15; margin: 0 0 28px; }
+.site-lead { margin: 0 auto 8px; color: var(--muted); max-width: 30em; }
+.site-count { margin: 0; color: var(--muted); }
+.site-count .num { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.grid { max-width: 1180px; margin: 0 auto; padding: 0 24px 96px; display: grid; gap: 64px 40px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.item-date { margin: 0 0 12px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.frame { height: 390px; }
+.frame iframe { display: block; width: 100%; height: 390px; border: 0; }
+
+.site-footer { max-width: 720px; margin: 0 auto; padding: 0 24px 64px; text-align: center; color: var(--muted); font-size: 14px; }
+.site-footer p { margin: 0 0 4px; }
+.site-footer a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.item { display: flex; flex-direction: column; }
+.item-date { order: -1; margin: 0 0 2px; }
+.item-title { margin: 0 0 16px; font-family: var(--font-head); font-size: 22px; font-weight: 700; line-height: 1.4; }

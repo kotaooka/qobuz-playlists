@@ -1,0 +1,113 @@
+name: add-playlist
+
+# 「プレイリストを追加」の Issue（ラベル playlist）を、リポジトリの持ち主が立てたときだけ処理する。
+# 流れ：add（playlists.json に足して main に push）→ deploy（Pages に公開）→ report（コメントして閉じる）
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  add:
+    if: >-
+      github.event.issue.user.login == github.repository_owner &&
+      github.event.issue.state == 'open' &&
+      contains(github.event.issue.labels.*.name, 'playlist')
+    # 同時実行の制御は job に置く（workflow に置くと、他人の Issue の実行が待ち中の実行を取り消すため）
+    concurrency:
+      group: playlists
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      added: ${{ steps.add.outputs.added }}
+      id: ${{ steps.add.outputs.id }}
+    steps:
+      - name: Skip if already closed
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          # 待っている間に前の実行が閉じた Issue（作成直後の編集など）は処理しない
+          state=$(gh issue view "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --json state --jq .state)
+          echo "open=$([ "$state" = OPEN ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.state.outputs.open == 'true'
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        if: steps.state.outputs.open == 'true'
+        with:
+          node-version: "22"
+      - id: add
+        if: steps.state.outputs.open == 'true'
+        name: Add to playlists.json
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          set +e
+          out=$(node scripts/add-playlist.mjs playlists.json "$RUNNER_TEMP/comment.md")
+          code=$?
+          set -e
+          if [ "$code" = 0 ]; then
+            echo "added=true" >> "$GITHUB_OUTPUT"
+            echo "id=$(printf '%s' "$out" | jq -r .id)" >> "$GITHUB_OUTPUT"
+          elif [ "$code" = 1 ]; then
+            echo "added=false" >> "$GITHUB_OUTPUT"
+          else
+            exit "$code"
+          fi
+      - name: Commit
+        if: steps.add.outputs.added == 'true'
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add playlists.json
+          git commit -m "Add playlist from #${ISSUE_NUMBER}"
+          git push origin HEAD:main
+      - name: Comment why not added
+        if: steps.add.outputs.added == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"
+
+  deploy:
+    needs: add
+    if: needs.add.outputs.added == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+
+  report:
+    needs: [add, deploy]
+    if: always() && needs.add.outputs.added == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          PLAYLIST_ID: ${{ needs.add.outputs.id }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          if [ "$DEPLOY_RESULT" = success ]; then
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "ID ${PLAYLIST_ID} を追加して、サイトに公開しました：${SITE_URL}"
+            gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --reason completed
+          else
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "ID ${PLAYLIST_ID} を playlists.json に追加しましたが、サイトの公開に失敗しました。記録：${RUN_URL} 。Actions の pages を手動で実行し直してください。"
+          fi

@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+body{margin:0;display:flex;gap:16px;padding:16px;background:#777;font:14px system-ui}
+figure{margin:0}figcaption{color:#fff;margin-bottom:6px;font-weight:700}
+iframe{width:375px;height:560px;border:0;background:#fff}
+</style></head><body><script>
+const plan=new URLSearchParams(location.search).get('plan');const s=new URLSearchParams(location.search).get('scheme')||'light';
+for(const n of [1,2,3])document.write(`<figure><figcaption>書体 ${n}</figcaption><iframe src="index.html?plan=${plan}&font=${n}&scheme=${s}"></iframe></figure>`);
+</script></body></html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qobuz Playlists（デザイン案）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>
+  // ?plan=a|b|c&font=1|2|3&scheme=light|dark
+  const q = new URLSearchParams(location.search);
+  const plan = q.get('plan') || 'a';
+  const font = q.get('font') || '1';
+  const FONTS = {
+    a: {
+      1: { url: 'family=Outfit:wght@300;600&family=M+PLUS+2:wght@400;700', head: "'Outfit'", body: "'M PLUS 2'" },
+      2: { url: 'family=Unbounded:wght@400;700&family=Murecho:wght@400;700', head: "'Unbounded'", body: "'Murecho'" },
+      3: { url: 'family=Sora:wght@300;600&family=Zen+Kaku+Gothic+New:wght@400;700', head: "'Sora'", body: "'Zen Kaku Gothic New'" },
+    },
+    b: {
+      1: { url: 'family=Schibsted+Grotesk:wght@500;800&family=Zen+Kaku+Gothic+New:wght@400;700', head: "'Schibsted Grotesk'", body: "'Zen Kaku Gothic New'" },
+      2: { url: 'family=Barlow+Condensed:wght@500;700&family=BIZ+UDPGothic:wght@400;700', head: "'Barlow Condensed'", body: "'BIZ UDPGothic'" },
+      3: { url: 'family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Murecho:wght@400;700', head: "'Bricolage Grotesque'", body: "'Murecho'" },
+    },
+    c: {
+      1: { url: 'family=Shippori+Mincho:wght@500;700&family=BIZ+UDPGothic:wght@400;700', head: "'Shippori Mincho'", body: "'BIZ UDPGothic'" },
+      2: { url: 'family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700', head: "'Zen Old Mincho'", body: "'Zen Kaku Gothic New'" },
+      3: { url: 'family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Shippori+Mincho:wght@400;700', head: "'Newsreader'", body: "'Shippori Mincho'" },
+    },
+  };
+  const f = FONTS[plan][font];
+  document.write(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${f.url}&display=swap">`);
+  document.write(`<link rel="stylesheet" href="plan-${plan}.css">`);
+  document.documentElement.style.setProperty('--font-head', `${f.head}, system-ui, sans-serif`);
+  document.documentElement.style.setProperty('--font-body', `${f.body}, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif`);
+  document.documentElement.dataset.plan = plan;
+  if (q.get('scheme')) document.documentElement.dataset.scheme = q.get('scheme');
+</script>
+</head>
+<body>
+  <div class="glow" aria-hidden="true"><span></span><span></span></div>
+  <header class="site-header">
+    <h1 class="site-title">Qobuz Playlists</h1>
+    <p class="site-lead">Qobuz で公開しているプレイリストをまとめています。再生ボタンで試聴でき、「Listen on Qobuz」から全曲を聴けます。</p>
+    <p class="site-count"><span class="num" id="count"></span> 件のプレイリスト</p>
+  </header>
+  <div class="bar" aria-hidden="true"><span class="bar-title">Qobuz Playlists</span></div>
+  <main class="grid" id="grid"></main>
+  <footer class="site-footer">
+    <p>Qobuz とは関係のない個人のサイトです。</p>
+    <p><span>v0.1.0</span> <a href="https://github.com/kotaooka/qobuz-playlists">GitHub</a></p>
+  </footer>
+<script>
+  const DATA = [
+    { id: 68427546, title: '冬の朝に聴く K-POP', added: '2026-12-05' },
+    { id: 15285290, title: '夜更けのエレクトロ・ポップ', added: '2026-11-18' },
+    { id: 10102946, title: 'エレクトロの名盤から', added: '2026-10-02' },
+    { id: 6164858, title: '映画みたいなソウル', added: '2026-08-21' },
+    { id: 6862731, title: 'はじめてのクラシック 50', added: '2026-06-09' },
+    { id: 2819658, title: "'80s の電子音", added: '2026-04-30' },
+  ];
+  document.getElementById('count').textContent = DATA.length;
+  const grid = document.getElementById('grid');
+  for (const p of DATA) {
+    const d = p.added.replaceAll('-', '.');
+    const el = document.createElement('article');
+    el.className = 'item';
+    el.innerHTML = `<h2 class="item-title">${p.title}</h2><p class="item-date"><time datetime="${p.added}">${d}</time></p>
+      <div class="frame"><iframe src="https://widget.qobuz.com/playlist/${p.id}?zone=JP-ja" title="Qobuz のプレイリスト ${p.id}" loading="lazy"></iframe></div>`;
+    grid.append(el);
+  }
+  // リッチ案：スクロールに合わせて見出しを上のバーへ移す・光をずらす
+  if (plan === 'a') {
+    const root = document.documentElement;
+    const onScroll = () => {
+      const t = Math.min(window.scrollY / 220, 1);
+      root.style.setProperty('--scroll', t.toFixed(3));
+      root.style.setProperty('--scroll-px', window.scrollY + 'px');
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+</script>
+</body>
+</html>
