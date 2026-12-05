@@ -84,8 +84,16 @@ function makeFrame(p) {
 function openItem(article, { now = false } = {}) {
   const stub = article.querySelector('.stub');
   if (!stub) return null;
-  const frame = makeFrame(article.playlist);
-  stub.replaceWith(frame);
+  // 半券がちぎれる間に先に読み込み始めたプレーヤーがあれば、それを見せる。
+  // iframe は DOM の中で動かすと読み直しになるので、置いた場所のまま半券だけを外す
+  let frame = article.querySelector('.frame');
+  if (frame) {
+    frame.classList.remove('is-preloading');
+    stub.remove();
+  } else {
+    frame = makeFrame(article.playlist);
+    stub.replaceWith(frame);
+  }
   article.classList.add('is-open');
   const iframe = frame.querySelector('iframe');
   if (now || !watcher) loadWidget(iframe); else watcher.observe(iframe);
@@ -105,6 +113,11 @@ function makeStub(article, p) {
     // 半券を切り取り線からちぎる動き。動きを減らす設定ではすぐ開く
     if (!reduceMotion.matches && stub.animate) {
       stub.dataset.tearing = '';
+      // 押した瞬間に、見えないところでプレーヤーの読み込みを始める（ちぎれる動きと並行させる）
+      const frame = makeFrame(p);
+      frame.classList.add('is-preloading');
+      article.append(frame);
+      loadWidget(frame.querySelector('iframe'));
       await stub.animate([
         { transform: 'none', opacity: 1 },
         { transform: 'translate(3px, 1px) rotate(5deg)', opacity: 1, offset: 0.4 },
