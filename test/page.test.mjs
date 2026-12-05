@@ -92,7 +92,7 @@ test('スマホ幅ではプレーヤーを読み込まず、半券の「試聴�
   const stubs = page.getByRole('button', { name: /^試聴/ });
   assert.equal(await stubs.count(), 3);
   await page.getByRole('button', { name: '試聴：真ん中 <b>太字にならない</b>' }).click();
-  await page.waitForFunction(() => document.querySelector('.item iframe')?.getAttribute('src'));
+  await page.waitForSelector('.item.is-open iframe[src]');
   const srcs = await page.$$eval('.item iframe', (els) => els.map((e) => e.getAttribute('src')));
   assert.deepEqual(srcs, ['https://widget.qobuz.com/playlist/200?zone=JP-ja']);
   assert.equal(await stubs.count(), 2);
@@ -103,7 +103,7 @@ test('半券はキーボードでも開け、開いたプレーヤーにフォ�
   const page = await open(DATA);
   await page.getByRole('button', { name: '試聴：新しい' }).focus();
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.querySelector('.item iframe')?.getAttribute('src'));
+  await page.waitForSelector('.item.is-open iframe[src]');
   assert.equal(await page.getAttribute('.item iframe', 'src'), 'https://widget.qobuz.com/playlist/300?zone=JP-ja');
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'IFRAME');
   await page.close();
@@ -119,6 +119,25 @@ test('半券は押すとちぎれる動きのあとに開き、動きを減ら�
   await page.getByRole('button', { name: '試聴：新しい' }).click();
   assert.equal(await page.locator('.item iframe').count(), 1);
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+  await page.close();
+});
+
+test('半券を押した瞬間に読み込みを始め、ちぎれる動きのあとで読み直さない', async () => {
+  const page = await open(DATA);
+  // 動きを長くして、動きの途中の様子を確実に見る
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (k, o) { return animate.call(this, k, { ...o, duration: 5000 }); };
+  });
+  await page.getByRole('button', { name: '試聴：新しい' }).click();
+  await page.waitForFunction(() => document.querySelector('.item iframe')?.getAttribute('src'));
+  assert.equal(await page.locator('.stub').count(), 3, '動きの途中なので半券はまだ残っている');
+  assert.equal(await page.locator('.item iframe').isVisible(), false, '読み込み中のプレーヤーはまだ見せない');
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+  await page.waitForFunction(() => document.querySelectorAll('.stub').length === 2);
+  assert.equal(await page.locator('.item iframe').isVisible(), true);
+  await page.waitForTimeout(300);
+  assert.deepEqual(page.widgetRequests, ['https://widget.qobuz.com/playlist/300?zone=JP-ja']);
   await page.close();
 });
 
