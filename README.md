@@ -1,2 +1,62 @@
-# qobuz-playlists
-Qobuz で公開しているプレイリストをまとめて共有するサイト
+# Qobuz Playlists
+
+Qobuz で公開しているプレイリストを 1 ページにまとめて共有するサイトです。各プレイリストは Qobuz 公式の埋め込みプレーヤーで表示され、その場で試聴でき、「Listen on Qobuz」から全曲を聴けます。
+
+https://kotaooka.github.io/qobuz-playlists/
+
+<img src="docs/screenshot-375-dark.png" alt="スマホでの表示（ダーク）" width="280"> <img src="docs/screenshot-1280-light.png" alt="PC での表示（ライト）" width="520">
+
+（画像はテスト用のデータで撮ったものです）
+
+## プレイリストを追加する
+
+1. Qobuz でプレイリストを公開し、共有メニューから URL をコピーする（`https://open.qobuz.com/playlist/数字` の形）
+2. このリポジトリの [Issue を新しく作る](https://github.com/kotaooka/qobuz-playlists/issues/new?template=0-add-playlist.yml) で「プレイリストを追加」を選ぶ
+3. 「共有 URL」と「タイトル」を入れて作成する
+
+数分でサイトに載り、Issue に「追加しました」とコメントが付いて閉じます。URL の形が違う・タイトルが空・同じプレイリストがすでにある、のときは追加されず、理由がコメントされます。Issue を編集して直すと、もう一度試します。
+
+- 追加の処理が動くのは、リポジトリの持ち主が立てた Issue のときだけです
+- 受け付ける URL：`open.qobuz.com/playlist/…`・`play.qobuz.com/playlist/…`・`widget.qobuz.com/playlist/…`
+
+## タイトルを直す・消す
+
+`playlists.json` を GitHub 上で直接編集します（ファイルを開いて鉛筆のボタン → 直して「Commit changes」）。main に入ると数分でサイトに反映されます。
+
+```json
+{
+  "version": 1,
+  "playlists": [
+    { "id": "68427546", "title": "プレイリスト名", "added": "2026-12-05" }
+  ]
+}
+```
+
+- `id`：URL の末尾の数字、`added`：追加した日（並び順に使う。新しい日付ほど上）
+- 消すときは、その `{ … }` の行と、前後のカンマを消します
+
+## 制限
+
+- プレイリスト名は自動では取得しません。Qobuz には一般向けの公式 API が無く、共有ページは robots.txt で機械からの読み取りが禁止されているため、Issue で手入力します
+- プレーヤーの表示（ジャケット・曲目・試聴）は Qobuz のウィジェットのままで、見た目は変えられません。ウィジェットの見出しには今の曲が出ます
+
+## 外部への送信
+
+このサイトを見ると、見る人のブラウザが次に接続します。サイト自体はデータを集めません。
+
+| 接続先 | 理由 |
+|---|---|
+| widget.qobuz.com ほか Qobuz | 埋め込みプレーヤーの表示と試聴 |
+| fonts.googleapis.com・fonts.gstatic.com | 書体（Outfit、M PLUS 2）の読み込み |
+
+テーマの選択（ライト／ダーク）は、見る人のブラウザ（localStorage）にだけ保存します。
+
+## ライセンス
+
+MIT（[LICENSE](LICENSE)）。書体の Outfit と M PLUS 2 は SIL Open Font License 1.1 で、Google Fonts から配信されます。
+
+このサイトは Qobuz とは関係のない個人のサイトです。
+
+## 開発者向け
+
+[docs/development.md](docs/development.md)

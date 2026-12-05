@@ -1,0 +1,73 @@
+name: add-playlist
+
+# 「プレイリストを追加」の Issue（ラベル playlist）を、リポジトリの持ち主が立てたときだけ処理する
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playlists
+  cancel-in-progress: false
+
+jobs:
+  add:
+    if: >-
+      github.event.issue.user.login == github.repository_owner &&
+      github.event.issue.state == 'open' &&
+      contains(github.event.issue.labels.*.name, 'playlist')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      added: ${{ steps.add.outputs.added }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - id: add
+        name: Add to playlists.json
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          set +e
+          node scripts/add-playlist.mjs playlists.json "$RUNNER_TEMP/comment.md"
+          code=$?
+          set -e
+          if [ "$code" = 0 ]; then echo "added=true" >> "$GITHUB_OUTPUT"
+          elif [ "$code" = 1 ]; then echo "added=false" >> "$GITHUB_OUTPUT"
+          else exit "$code"; fi
+      - name: Commit
+        if: steps.add.outputs.added == 'true'
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add playlists.json
+          git commit -m "Add playlist from #${ISSUE_NUMBER}"
+          git push origin HEAD:main
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ADDED: ${{ steps.add.outputs.added }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"
+          if [ "$ADDED" = true ]; then gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --reason completed; fi
+
+  deploy:
+    needs: add
+    if: needs.add.outputs.added == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

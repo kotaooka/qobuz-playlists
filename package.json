@@ -1,0 +1,12 @@
+{
+  "name": "qobuz-playlists",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/",
+    "og": "node scripts/make-og.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.58.2"
+  }
+}
