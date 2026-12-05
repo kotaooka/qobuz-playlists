@@ -1,0 +1,58 @@
+/* A 案 リッチ「夜の試聴室」：暗い部屋に灯る琥珀と菫の光、すりガラスの板にウィジェットを載せる */
+:root {
+  --bg: #ECE8F6; --ink: #1D1838; --muted: #575079;
+  --plate: rgb(255 255 255 / .55); --rim: rgb(255 255 255 / .9);
+  --glow1: #FFB36B; --glow2: #8C7BFF; --glow-alpha: .45;
+  --scroll: 0; --scroll-px: 0px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-scheme="light"]) {
+  --bg: #120E24; --ink: #EEEAFF; --muted: #A9A2CC;
+  --plate: rgb(36 29 70 / .5); --rim: rgb(255 255 255 / .12);
+  --glow-alpha: .55;
+} }
+:root[data-scheme="dark"] {
+  --bg: #120E24; --ink: #EEEAFF; --muted: #A9A2CC;
+  --plate: rgb(36 29 70 / .5); --rim: rgb(255 255 255 / .12);
+  --glow-alpha: .55;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); }
+body { margin: 0; font-family: var(--font-body); font-size: 16px; line-height: 1.75; min-height: 100vh; }
+
+.glow { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.glow span { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(80px); opacity: var(--glow-alpha); }
+.glow span:first-child { background: var(--glow1); left: -25vmax; top: -30vmax; transform: translateY(calc(var(--scroll-px) * -0.15)); }
+.glow span:last-child { background: var(--glow2); right: -30vmax; top: 20vh; transform: translateY(calc(var(--scroll-px) * -0.3)); }
+
+.site-header { max-width: 1180px; margin: 0 auto; padding: 72px 20px 40px;
+  opacity: calc(1 - var(--scroll)); transform: translateY(calc(var(--scroll) * -24px)); }
+.site-title { font-family: var(--font-head); font-weight: 600; font-size: clamp(44px, 9vw, 96px); line-height: 1; letter-spacing: -0.02em; margin: 0 0 24px; }
+.site-lead { max-width: 34em; color: var(--muted); margin: 0 0 12px; }
+.site-count { margin: 0; font-weight: 700; }
+.site-count .num { font-family: var(--font-head); font-size: 28px; font-variant-numeric: tabular-nums; margin-right: 4px; }
+
+.bar { position: fixed; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; padding: 0 20px; z-index: 5;
+  background: var(--plate); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom: 1px solid var(--rim);
+  opacity: var(--scroll); transform: translateY(calc((1 - var(--scroll)) * -100%)); }
+.bar-title { font-family: var(--font-head); font-weight: 600; font-size: 18px; }
+
+.grid { max-width: 1180px; margin: 0 auto; padding: 0 20px 64px; display: grid; gap: 28px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.item { padding: 14px; border-radius: 22px; background: var(--plate); border: 1px solid var(--rim);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 20px 50px -30px rgb(20 10 60 / .6); }
+.item-date { margin: 0 4px 10px; font-family: var(--font-head); font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.frame { border-radius: 12px; overflow: hidden; height: 390px; }
+.frame iframe { display: block; width: 100%; height: 390px; border: 0; }
+
+.site-footer { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; color: var(--muted); font-size: 14px; }
+.site-footer p { margin: 0 0 4px; }
+.site-footer a { color: var(--ink); }
+a:focus-visible { outline: 2px solid var(--glow2); outline-offset: 3px; border-radius: 4px; }
+
+@supports not (backdrop-filter: blur(1px)) { .item, .bar { background: var(--bg); } }
+@media (prefers-reduced-transparency: reduce) { .item, .bar { background: var(--bg); backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { .glow span { transform: none !important; } }
+.item { display: flex; flex-direction: column; }
+.item-title { order: 0; margin: 4px 4px 0; font-size: 19px; font-weight: 700; line-height: 1.4; }
+.item-date { order: -1; margin: 0 4px 2px; }
+.frame { margin-top: 12px; }

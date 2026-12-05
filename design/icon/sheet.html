@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><style>
+body{margin:0;font:14px system-ui;display:grid;grid-template-columns:1fr 1fr}
+.bg{padding:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.light{background:#dfe3ea;color:#222}.dark{background:#1c1c22;color:#eee}
+.c{display:flex;flex-direction:column;align-items:center;gap:8px}.row{display:flex;gap:10px;align-items:center}
+.tab{display:flex;align-items:center;gap:6px;background:rgba(127,127,127,.2);padding:4px 10px;border-radius:8px}
+</style><body>
+<script>for(const t of['light','dark']){document.write(`<div class="bg ${t}">`);for(const k of['a','b','c'])document.write(`<div class="c"><b>${k.toUpperCase()} 案</b><img src="${k}.svg" width="96"><div class="row"><img src="${k}.svg" width="48"><img src="${k}.svg" width="24"></div><div class="tab"><img src="${k}.svg" width="16">Qobuz Playlists</div></div>`);document.write('</div>')}</script>
