@@ -147,15 +147,18 @@ test('スクリプト：足せなければ終了コード 1、ファイルは変
   assert.match(r.comment, /追加しませんでした。URL の形が違います/);
 });
 
+// Windows で取り込むと改行が CRLF になるので、LF にそろえてから読む
+const readText = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
+
 test('Issue フォームの欄の名前が、スクリプトが読む名前と同じ', () => {
-  const form = readFileSync(fileURLToPath(new URL('../.github/ISSUE_TEMPLATE/0-add-playlist.yml', import.meta.url)), 'utf8');
+  const form = readText('../.github/ISSUE_TEMPLATE/0-add-playlist.yml');
   const labels = [...form.matchAll(/^\s+label:\s*(.+)$/gm)].map((m) => m[1].trim());
   assert.deepEqual(labels, ['共有 URL', 'タイトル', '公演日']);
   assert.match(form, /labels:\s*\["playlist"\]/);
 });
 
 test('追加の workflow は、持ち主が立てた playlist の Issue だけで動き、同時実行の制御は job にある', () => {
-  const wf = readFileSync(fileURLToPath(new URL('../.github/workflows/add-playlist.yml', import.meta.url)), 'utf8');
+  const wf = readText('../.github/workflows/add-playlist.yml');
   const addJob = wf.slice(wf.indexOf('\n  add:'), wf.indexOf('\n  deploy:'));
   assert.match(addJob, /github\.event\.issue\.user\.login == github\.repository_owner/);
   assert.match(addJob, /contains\(github\.event\.issue\.labels\.\*\.name, 'playlist'\)/);
