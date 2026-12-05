@@ -81,7 +81,7 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-body); font-size: 1
 .item { position: relative; }
 .frame.is-preloading { position: absolute; left: 0; top: 0; width: 100%; visibility: hidden; pointer-events: none; }
 .frame:focus-within { outline: 2px solid var(--focus); outline-offset: 3px; }
-.frame iframe { display: block; width: 100%; height: 390px; border: 0; }
+.frame iframe { display: block; width: 100%; height: 390px; border: 0; color-scheme: light; }
 /* 年の区切り：大きな年と公演数、下に細い線 */
 .year { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; margin: 28px 4px -8px; padding-bottom: 10px;
   border-bottom: 1px solid color-mix(in srgb, var(--muted) 35%, transparent); }
@@ -129,6 +129,7 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-body); font-size: 1
   .stub-icon svg { width: 20px; height: 20px; }
   .stub-text { font-size: .75rem; font-weight: 700; letter-spacing: .06em; }
 }
+.warm { position: fixed; left: 0; top: 0; width: 320px; height: 390px; border: 0; visibility: hidden; pointer-events: none; }
 .message { grid-column: 1 / -1; margin: 0; padding: 32px 4px; color: var(--muted); }
 
 /* フッター：細い線の下に、サイト名・注記・バージョンとリンク */

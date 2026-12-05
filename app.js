@@ -63,11 +63,30 @@ const watcher = 'IntersectionObserver' in window
 const wide = matchMedia('(min-width: 768px)');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+const widgetUrl = (id) => `https://widget.qobuz.com/playlist/${id}?zone=JP-ja`;
+const WARM_KEEP_MS = 10000;
+
+function warmWidget(id) {
+  if (wide.matches || navigator.connection?.saveData || grid.querySelector('.frame')) return;
+  const iframe = document.createElement('iframe');
+  iframe.className = 'warm';
+  iframe.tabIndex = -1;
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.addEventListener('load', () => setTimeout(() => iframe.remove(), WARM_KEEP_MS), { once: true });
+  iframe.src = widgetUrl(id);
+  document.body.append(iframe);
+}
+
+function whenIdle(fn) {
+  const run = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1000));
+  if (document.readyState === 'complete') run(); else addEventListener('load', run, { once: true });
+}
+
 function makeFrame(p) {
   const frame = document.createElement('div');
   frame.className = 'frame';
   const iframe = document.createElement('iframe');
-  iframe.dataset.src = `https://widget.qobuz.com/playlist/${p.id}?zone=JP-ja`;
+  iframe.dataset.src = widgetUrl(p.id);
   iframe.title = `${p.title}（Qobuz のプレーヤー）`;
   iframe.allow = 'autoplay; encrypted-media';
   frame.append(iframe);
@@ -168,6 +187,7 @@ function render(playlists) {
     }
   }
   grid.replaceChildren(frag);
+  whenIdle(() => warmWidget(items[0].id));
 }
 
 try {

@@ -27,11 +27,19 @@ after(async () => { await browser?.close(); server?.close(); });
 const PHONE = { width: 375, height: 812 };
 const PC = { width: 1280, height: 900 };
 
-async function open(data, { status = 200, reducedMotion = 'no-preference', scheme = 'dark', viewport = PHONE } = {}) {
+async function open(data, { status = 200, reducedMotion = 'no-preference', scheme = 'dark', viewport = PHONE, saveData = false, clock = false } = {}) {
   const page = await browser.newPage({ viewport, reducedMotion, colorScheme: scheme });
   page.widgetRequests = [];
+  page.warmRequests = [];
+  if (saveData) await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ saveData: true }) }));
+  if (clock) await page.clock.install();
   await page.route('**/playlists.json', (r) => r.fulfill({ status, contentType: 'application/json', body: typeof data === 'string' ? data : JSON.stringify(data) }));
-  await page.route('https://widget.qobuz.com/**', (r) => { page.widgetRequests.push(r.request().url()); return r.fulfill({ contentType: 'text/html', body: '<p>widget</p>' }); });
+  await page.route('https://widget.qobuz.com/**', async (r) => {
+    const el = await r.request().frame().frameElement().catch(() => null);
+    const warm = await el?.evaluate((e) => e.classList.contains('warm')).catch(() => false);
+    (warm ? page.warmRequests : page.widgetRequests).push(r.request().url());
+    return r.fulfill({ contentType: 'text/html', body: '<p>widget</p>' });
+  });
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ contentType: 'text/css', body: '' }));
   await page.goto(base + 'index.html');
   await page.waitForSelector('[data-state]:not([data-state="loading"])');
@@ -80,6 +88,49 @@ test('年ごとに見出し（年と公演数）を出し、その年の公演�
   assert.equal(await page.locator('h2.year').count(), 3);
   assert.equal(await page.locator('h3.item-title').count(), 4);
   await page.close();
+});
+
+async function until(fn, ms = 5000) {
+  const end = Date.now() + ms;
+  while (!fn()) {
+    if (Date.now() > end) throw new Error('待ちきれなかった');
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
+test('スマホ幅では、落ち着いてから最新の公演のウィジェットを見えない形で 1 つだけ読み込む', async () => {
+  const page = await open(DATA);
+  await until(() => page.warmRequests.length > 0);
+  await page.waitForTimeout(300);
+  assert.deepEqual(page.warmRequests, ['https://widget.qobuz.com/playlist/300?zone=JP-ja']);
+  assert.equal(await page.locator('.item iframe').count(), 0);
+  const warm = page.locator('iframe.warm');
+  assert.equal(await warm.isVisible(), false);
+  assert.equal(await warm.getAttribute('aria-hidden'), 'true');
+  assert.equal(await warm.getAttribute('tabindex'), '-1');
+  await page.close();
+});
+
+test('先読みのウィジェットは読み込みの 10 秒後に取り除く', async () => {
+  const page = await open(DATA, { clock: true });
+  await page.clock.runFor(5000);
+  await page.waitForFunction(() => document.querySelector('iframe.warm')?.contentDocument === null);
+  await page.waitForTimeout(300);
+  await page.clock.runFor(9000);
+  assert.equal(await page.locator('iframe.warm').count(), 1);
+  await page.clock.runFor(2000);
+  assert.equal(await page.locator('iframe.warm').count(), 0);
+  await page.close();
+});
+
+test('PC 幅とデータ節約の設定では先読みしない', async () => {
+  for (const opts of [{ viewport: PC }, { saveData: true }]) {
+    const page = await open(DATA, opts);
+    await page.waitForTimeout(1500);
+    assert.deepEqual(page.warmRequests, []);
+    assert.equal(await page.locator('iframe.warm').count(), 0);
+    await page.close();
+  }
 });
 
 test('スマホ幅ではプレーヤーを読み込まず、半券の「試聴」を押した公演だけ読み込む', async () => {
@@ -135,6 +186,32 @@ test('半券を押した瞬間に読み込みを始め、ちぎれる動きの�
   assert.equal(await page.locator('.item iframe').isVisible(), true);
   await page.waitForTimeout(300);
   assert.deepEqual(page.widgetRequests, ['https://widget.qobuz.com/playlist/300?zone=JP-ja']);
+  await page.close();
+});
+
+test('ダーク表示でも、中身を描く前のプレーヤーを白く塗らない', async () => {
+  const page = await open(DATA, { reducedMotion: 'reduce' });
+  await page.unroute('https://widget.qobuz.com/**');
+  await page.route('https://widget.qobuz.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body><div id="app"></div></body></html>' }));
+  await page.getByRole('button', { name: '試聴：新しい' }).click();
+  const iframe = page.locator('.item iframe');
+  await iframe.waitFor();
+  await page.waitForFunction(() => document.querySelector('.item iframe')?.contentDocument === null);
+  await iframe.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const box = await iframe.boundingBox();
+  const shot = await page.screenshot({ clip: { x: box.x + 8, y: box.y + box.height - 16, width: 4, height: 4 } });
+  const rgb = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return [...ctx.getImageData(1, 1, 1, 1).data.slice(0, 3)];
+  }, shot.toString('base64'));
+  assert.ok(Math.max(...rgb) < 80, `プレーヤーの下地が暗いまま（実際 rgb(${rgb})）`);
   await page.close();
 });
 
