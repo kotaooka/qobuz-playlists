@@ -7,16 +7,25 @@ const count = document.getElementById('count');
 document.getElementById('version').textContent = `v${VERSION}`;
 
 // テーマの切り替え（端末に合わせる／ライト／ダーク）。localStorage が使えなくても壊れないようにする
-const current = document.documentElement.dataset.theme ?? 'auto';
-for (const radio of document.querySelectorAll('input[name="theme"]')) {
-  radio.checked = radio.value === current;
-  radio.addEventListener('change', () => {
-    const v = radio.value;
-    if (v === 'auto') delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = v;
-    try { v === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', v); } catch {}
-  });
+// 右上のボタンを押すたびに 自動 → ライト → ダーク → 自動 と回す。アイコンは今の表示を示す
+const MODES = ['auto', 'light', 'dark'];
+const MODE_NAMES = { auto: '自動', light: 'ライト', dark: 'ダーク' };
+const themeButton = document.getElementById('theme');
+const nextMode = (m) => MODES[(MODES.indexOf(m) + 1) % MODES.length];
+function showMode(m) {
+  themeButton.dataset.mode = m;
+  const label = `表示：${MODE_NAMES[m]}（押すと${MODE_NAMES[nextMode(m)]}）`;
+  themeButton.setAttribute('aria-label', label);
+  themeButton.title = label;
 }
+showMode(document.documentElement.dataset.theme ?? 'auto');
+themeButton.addEventListener('click', () => {
+  const m = nextMode(themeButton.dataset.mode);
+  if (m === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = m;
+  try { m === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', m); } catch {}
+  showMode(m);
+});
 
 // スクロールに合わせて、見出しを薄くして上のバーを出す。背景の光は CSS 側で --scroll-px からずらす
 const root = document.documentElement;

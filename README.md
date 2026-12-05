@@ -48,7 +48,7 @@ https://kotaooka.github.io/qobuz-playlists/
 | widget.qobuz.com ほか Qobuz | 埋め込みプレーヤーの表示と試聴 |
 | fonts.googleapis.com・fonts.gstatic.com | 書体（Outfit、M PLUS 2）の読み込み |
 
-テーマの選択（ライト／ダーク）は、見る人のブラウザ（localStorage）にだけ保存します。
+右上のボタンで選んだ表示（自動／ライト／ダーク）は、見る人のブラウザ（localStorage）にだけ保存します。
 
 ## ライセンス
 
