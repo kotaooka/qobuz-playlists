@@ -76,7 +76,7 @@ test('件数の表示がデータの件数と同じで、公演として数え�
   const page = await open(DATA);
   assert.equal(await page.textContent('#count'), '3');
   assert.match(await page.textContent('.site-count'), /^3 公演$/);
-  assert.match(await page.textContent('.site-lead'), /行ったライブ/);
+  assert.match(await page.textContent('.site-lead'), /観てきたライブ/);
   await page.close();
 });
 

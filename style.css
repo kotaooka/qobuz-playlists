@@ -50,6 +50,8 @@ body { margin: 0; min-height: 100vh; font-family: var(--font-body); font-size: 1
   opacity: calc(1 - var(--scroll)); transform: translateY(calc(var(--scroll) * -24px)); }
 .site-title { margin: 0 0 24px; font-family: var(--font-head); font-weight: 600; font-size: clamp(2.75rem, 9vw, 6rem); line-height: 1; letter-spacing: -0.02em; }
 .site-lead { max-width: 34em; margin: 0 0 12px; color: var(--muted); }
+/* 文の区切りでだけ折り返す（「ふり返/る。」のような半端な改行を防ぐ） */
+.site-lead span, .footer-note span { display: inline-block; }
 .site-count { margin: 0; font-weight: 700; }
 .site-count .num { margin-right: 4px; font-family: var(--font-head); font-size: 1.75rem; font-variant-numeric: tabular-nums; }
 

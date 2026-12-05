@@ -54,7 +54,7 @@ https://kotaooka.github.io/qobuz-playlists/
 
 MIT（[LICENSE](LICENSE)）。書体の Outfit と M PLUS 2 は SIL Open Font License 1.1 で、Google Fonts から配信されます。
 
-このサイトは Qobuz とは関係のない個人のサイトです。
+このサイトは個人で作っているもので、Qobuz 公式とは関係ありません。
 
 ## 開発者向け
 
