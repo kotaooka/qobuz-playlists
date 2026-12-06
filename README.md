@@ -1,12 +1,33 @@
-# Qobuz Playlists
+<div align="center">
 
-行ったライブのセットリストを Qobuz のプレイリストにして、1 ページにまとめて共有するサイトです（参戦歴）。公演日の新しい順に、年ごとに区切って並びます。各プレイリストは Qobuz 公式の埋め込みプレーヤーで表示され、その場で試聴でき、「Listen on Qobuz」から全曲を聴けます。
+<img src="favicon.svg" width="112" alt="">
+
+<h1>Qobuz Playlists</h1>
+
+<p><b>行ったライブのセットリストを Qobuz のプレイリストにして、1 ページにまとめて共有するサイトです（参戦歴）。</b></p>
+
+<p>
+<a href="https://kotaooka.github.io/qobuz-playlists/"><b>サイトを開く</b></a> ·
+<a href="#プレイリストを追加する"><b>プレイリストを追加する</b></a> ·
+<a href="#外部への送信"><b>外部への送信</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/qobuz-playlists/releases/latest"><img src="https://img.shields.io/github/v/release/kotaooka/qobuz-playlists?style=flat&color=1B1B1B" alt="Release"></a>
+<img src="https://img.shields.io/badge/GitHub%20Pages-live-1B1B1B?style=flat" alt="GitHub Pages live">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/qobuz-playlists?style=flat&color=1B1B1B" alt="License"></a>
+</p>
+
+<p>
+<img src="docs/screenshot-375-dark.png" alt="スマホでの表示（ダーク）" width="280">
+<img src="docs/screenshot-1280-light.png" alt="PC での表示（ライト）" width="520">
+</p>
+
+</div>
+
+公演日の新しい順に、年ごとに区切って並びます。各プレイリストは Qobuz 公式の埋め込みプレーヤーで表示され、その場で試聴でき、「Listen on Qobuz」から全曲を聴けます。
 
 PC・タブレット（幅 768px 以上）では、左に公演日の半券が付いたチケットの形で、最初からプレーヤーが出ます。スマホでは通信を減らすため、公演がチケットの形で並び、右の半券の「試聴」を押した公演だけプレーヤーが開きます。押してからすぐ開くよう、ページを開いて落ち着いたところで、プレーヤーの共通部分（約 550 KiB）を先に読み込んでおきます（データ節約の設定がオンのときは読み込みません）。
-
-https://kotaooka.github.io/qobuz-playlists/
-
-<img src="docs/screenshot-375-dark.png" alt="スマホでの表示（ダーク）" width="280"> <img src="docs/screenshot-1280-light.png" alt="PC での表示（ライト）" width="520">
 
 ## プレイリストを追加する
 
