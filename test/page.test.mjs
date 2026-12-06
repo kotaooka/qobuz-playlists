@@ -215,6 +215,35 @@ test('ダーク表示でも、中身を描く前のプレーヤーを白く塗�
   await page.close();
 });
 
+test('指が半券に触れた時点で読み込みを始め、離して開いても読み直さない', async () => {
+  const page = await open(DATA);
+  const stub = page.getByRole('button', { name: '試聴：新しい' });
+  await stub.dispatchEvent('pointerdown', { button: 0, isPrimary: true, pointerType: 'touch' });
+  await until(() => page.widgetRequests.length === 1);
+  assert.equal(await page.locator('.stub').count(), 3, '触れただけでは開かない');
+  assert.equal(await page.locator('.item iframe').isVisible(), false);
+  await stub.click();
+  await page.waitForFunction(() => document.querySelectorAll('.stub').length === 2);
+  assert.equal(await page.locator('.item iframe').count(), 1);
+  await page.waitForTimeout(300);
+  assert.deepEqual(page.widgetRequests, ['https://widget.qobuz.com/playlist/300?zone=JP-ja']);
+  await page.close();
+});
+
+test('触れたあとスクロールして離さなくても、あとで押せば同じプレーヤーで開く', async () => {
+  const page = await open(DATA, { reducedMotion: 'reduce' });
+  const stub = page.getByRole('button', { name: '試聴：新しい' });
+  await stub.dispatchEvent('pointerdown', { button: 0, isPrimary: true, pointerType: 'touch' });
+  await stub.dispatchEvent('pointerdown', { button: 0, isPrimary: true, pointerType: 'touch' });
+  await until(() => page.widgetRequests.length === 1);
+  await stub.click();
+  assert.equal(await page.locator('.item iframe').count(), 1);
+  assert.equal(await page.locator('.item iframe').isVisible(), true);
+  await page.waitForTimeout(300);
+  assert.equal(page.widgetRequests.length, 1);
+  await page.close();
+});
+
 test('PC 幅では最初からプレーヤーを出し、画面から遠いものは近づくまで読み込まない', async () => {
   const many = { version: 1, playlists: Array.from({ length: 12 }, (_, i) => ({ id: String(i + 1), title: `p${i}`, date: `2026-01-${String(10 + i)}` })) };
   const page = await open(many, { viewport: PC });

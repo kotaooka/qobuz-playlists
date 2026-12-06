@@ -116,15 +116,20 @@ function makeStub(article, p) {
   stub.className = 'stub';
   stub.setAttribute('aria-label', `試聴：${p.title}`);
   stub.innerHTML = '<span class="stub-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><span class="stub-text" aria-hidden="true">試聴</span>';
+  const preload = () => {
+    if (article.querySelector('.frame')) return;
+    const frame = makeFrame(p);
+    frame.classList.add('is-preloading');
+    article.append(frame);
+    loadWidget(frame.querySelector('iframe'));
+  };
+  stub.addEventListener('pointerdown', (e) => { if (e.button === 0) preload(); });
   stub.addEventListener('click', async (e) => {
     const byKeyboard = e.detail === 0;
     if (stub.dataset.tearing) return;
     if (!reduceMotion.matches && stub.animate) {
       stub.dataset.tearing = '';
-      const frame = makeFrame(p);
-      frame.classList.add('is-preloading');
-      article.append(frame);
-      loadWidget(frame.querySelector('iframe'));
+      preload();
       await stub.animate([
         { transform: 'none', opacity: 1 },
         { transform: 'translate(3px, 1px) rotate(5deg)', opacity: 1, offset: 0.4 },
