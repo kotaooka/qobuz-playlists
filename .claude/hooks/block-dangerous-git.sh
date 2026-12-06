@@ -5,8 +5,52 @@ cmds=$(tr -d '\r\n' | awk '{
   s = substr($0, RSTART, RLENGTH)
   sub(/^"command"[ \t]*:[ \t]*"/, "", s); sub(/"$/, "", s)
   gsub(/\\n/, "\n", s); gsub(/\\t/, " ", s); gsub(/\\"/, "\"", s); gsub(/\\\\/, "\\", s)
-  gsub(/"[^"\n]*"/, "\"\"", s); gsub(/\047[^\047\n]*\047/, "\047\047", s)
-  print s
+  # 1 文字ずつ読み、コマンドでない部分を消す：引用符の中（行をまたぐ本文も）、コメント、
+  # ヒアドキュメントの中身（コミットメッセージや PR の本文）。引用符・コメントの中や算術式 $(( )) の << は数えない
+  n = split(s, L, "\n"); out = ""; q = ""; nd = 0; hd = 0; arith = 0
+  for (i = 1; i <= n; i++) {
+    line = L[i]
+    if (q == "" && nd > 0) {
+      t = line; sub(/^[ \t]+/, "", t)
+      if (t == D[hd]) { hd++; if (hd > nd) { nd = 0; hd = 0 } }
+      continue
+    }
+    o = ""; len = length(line); j = 1
+    while (j <= len) {
+      c = substr(line, j, 1)
+      if (q == "\047") { if (c == "\047") { q = ""; o = o c }; j++; continue }
+      if (q == "\"") {
+        if (c == "\\") { j += 2; continue }
+        if (c == "\"") { q = ""; o = o c }
+        j++; continue
+      }
+      if (c == "\\") { o = o substr(line, j, 2); j += 2; continue }
+      if (c == "\047" || c == "\"") { q = c; o = o c; j++; continue }
+      if (c == "#" && (j == 1 || substr(line, j - 1, 1) ~ /[ \t;&|(]/)) break
+      if (substr(line, j, 3) == "<<<") { o = o "<<<"; j += 3; continue }
+      two = substr(line, j, 2)
+      if (two == "((") { arith++; o = o two; j += 2; continue }
+      if (two == "))" && arith > 0) { arith--; o = o two; j += 2; continue }
+      if (two == "<<" && arith == 0) {
+        k = j + 2
+        if (substr(line, k, 1) == "-") k++
+        while (substr(line, k, 1) ~ /[ \t]/) k++
+        dq = substr(line, k, 1); d = ""
+        if (dq == "\047" || dq == "\"") {
+          e = index(substr(line, k + 1), dq)
+          if (e > 0) { d = substr(line, k + 1, e - 1); k += e + 1 }
+        } else {
+          while (k <= len && substr(line, k, 1) !~ /[ \t;&|()<>]/) { d = d substr(line, k, 1); k++ }
+          gsub(/\\/, "", d)
+        }
+        if (d != "") { nd++; D[nd] = d; if (hd == 0) hd = 1 }
+        o = o "<<"; j = k; continue
+      }
+      o = o c; j++
+    }
+    out = out o "\n"
+  }
+  print out
 }' | tr ';|&(){}' '\n\n\n\n\n\n\n')
 
 block() {
@@ -43,10 +87,11 @@ while IFS= read -r seg; do
   sub=$1; [ $# -gt 0 ] && shift
   case $sub in
     push)
-      npos=0; refspec=
+      npos=0; refspec=; tags_only=
       for a in "$@"; do
         case $a in
           --force|--force-with-lease*|--force-if-includes|--mirror) block "強制 push（git push $a）" ;;
+          --tags) tags_only=1 ;;
           --*) ;;
           -*f*) block "強制 push（git push $a）" ;;
           -*) ;;
@@ -54,7 +99,7 @@ while IFS= read -r seg; do
           *) npos=$((npos + 1)); [ $npos -ge 2 ] && refspec="$refspec $a" ;;
         esac
       done
-      if [ -z "$refspec" ]; then
+      if [ -z "$refspec" ] && [ -z "$tags_only" ]; then
         on_default_branch && block "既定ブランチ（main）からの push"
       fi
       for r in $refspec; do
